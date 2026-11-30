@@ -566,5 +566,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
   els.forEach(function(e){io.observe(e)});
 })();
 </script>
+<script>
+/* page-view count for the site owner: path + visit source only, no cookies */
+(function(){try{var q=new URLSearchParams(location.search);fetch('https://vuqydfqlfnzfwsosbrmo.supabase.co/functions/v1/bk-visit',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({p:location.pathname,r:document.referrer||null,s:q.get('utm_source'),c:q.get('utm_campaign'),m:q.get('utm_medium')})}).catch(function(){});}catch(e){}})();
+</script>
 </body>
 </html>
