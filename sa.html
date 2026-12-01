@@ -196,12 +196,44 @@ h1 small{font-family:'Inter',sans-serif}
 #see .sec-h h2{margin:6px 0 0}
 #see .sec-h p{color:var(--muted);max-width:420px;margin:0}
 .show{gap:72px}
+/* ===== colored bands + motion ===== */
+html,body{overflow-x:clip}
+.band{position:relative;isolation:isolate}
+.band::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);z-index:-2}
+.band::after{content:"";position:absolute;max-width:60vw;max-height:60vw;z-index:-1;width:520px;height:520px;border-radius:50%;filter:blur(10px);opacity:.55;pointer-events:none;animation:blobDrift 18s ease-in-out infinite alternate}
+.b-ice::before{background:linear-gradient(180deg,#F2F9FE,#E8F5FD)}
+.b-ice::after{background:radial-gradient(circle,rgba(0,199,214,.28),transparent 65%);top:-80px;left:-120px}
+.b-dots::before{background:#F7FBFE;background-image:radial-gradient(rgba(10,45,107,.10) 1.2px,transparent 1.6px);background-size:24px 24px}
+.b-dots::after{background:radial-gradient(circle,rgba(26,76,163,.18),transparent 65%);bottom:-120px;right:-100px}
+.b-navy::before{background:radial-gradient(900px 500px at 90% 0%,#1A4CA3,transparent 60%),linear-gradient(170deg,var(--navy),var(--deep))}
+.b-navy::after{background:radial-gradient(circle,rgba(0,199,214,.30),transparent 65%);bottom:-160px;left:-100px}
+@keyframes blobDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(160px,90px) scale(1.25)}}
+
+.band{padding:56px 0 64px;margin:0}
+.band>h2:first-child,.band>#see{margin-top:0}
+.b-navy h2{color:#fff}
+.b-navy .card{border-color:transparent;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.card{transition:transform .3s,box-shadow .3s}.card:hover{transform:translateY(-5px);box-shadow:0 20px 40px rgba(10,45,107,.14)}
+.floaters{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden;left:calc(50% - 50vw);right:calc(50% - 50vw)}
+.floaters span{position:absolute;width:54px;padding:7px 6px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);animation:floatUp 9s ease-in-out infinite alternate}
+.floaters span i{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.22);margin:4px 0}
+.floaters span i:first-child{background:rgba(0,199,214,.6);width:60%;height:4px}
+@keyframes floatUp{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-40px) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.band::after,.floaters span{animation:none}}
+/* top links */
+.links{display:flex;gap:4px;background:#fff;border-radius:999px;padding:5px;box-shadow:0 8px 24px rgba(10,45,107,.14);border:1px solid var(--line)}
+.links a{color:var(--navy);font-weight:600;font-size:14px;text-decoration:none;display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px}
+.links a:hover{background:var(--ice2)}
+.links svg{width:19px;height:19px;fill:none;stroke:var(--tq2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media(max-width:1000px){.links span{display:none}.links a{padding:9px}}
+@media(max-width:760px){.links{position:fixed;bottom:0;left:0;right:0;z-index:60;border-radius:0;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(10,45,107,.18)}.links a{flex-direction:column;gap:3px;font-size:11px;padding:6px 2px;flex:1;text-align:center}.links span{display:block!important;white-space:nowrap}body{padding-bottom:68px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <a class="logo" href="/sa"><svg viewBox="0 0 400 400" aria-hidden="true"><rect width="400" height="400" rx="92" fill="#0A2D6B"/><g transform="translate(88 124) scale(1.02)"><path d="M0 0 H62 C90 0 104 16 104 40 C104 56 97 68 86 75 C100 82 108 96 108 114 C108 142 90 160 60 160 H0 Z M30 28 H58 C68 28 74 34 74 43 C74 52 68 58 58 58 H30 Z M30 88 H60 C72 88 78 96 78 110 C78 124 72 132 60 132 H30 Z" fill="#fff" fill-rule="evenodd"/><path d="M104 0 H134 V62 L178 0 H216 L162 76 L220 160 H182 L144 104 L134 118 V160 H104 Z" fill="#00C7D6" stroke="#0A2D6B" stroke-width="9" paint-order="stroke"/><path d="M120 -8 C144 -20 168 -36 184 -56 L202 -38 C182 -20 150 -8 120 -8 Z" fill="#00C7D6"/></g></svg>باشكاتب</a>
+  <nav class="links" aria-label="القائمة"><a href="#what" title="ماذا يفعل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><span>ماذا يفعل</span></a><a href="#see" title="شاهد بنفسك"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>شاهد بنفسك</span></a><a href="#extra" title="الخدمات"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>الخدمات</span></a><a href="/price?c=sa" title="كم ستدفع؟"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/></svg><span>كم ستدفع؟</span></a><a href="#faq" title="أسئلة"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg><span>أسئلة</span></a></nav>
   <a class="btn" href="https://wa.me/201281730999?text=%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D9%85%D8%B9%D8%B1%D9%81%D8%A9%20%D8%AA%D9%81%D8%A7%D8%B5%D9%8A%D9%84%20%D8%A8%D8%A7%D8%B4%D9%83%D8%A7%D8%AA%D8%A8%20%D9%84%D9%84%D8%B3%D8%B9%D9%88%D8%AF%D9%8A%D8%A9"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.2z"/></svg>واتساب</a>
 </header>
 
@@ -212,7 +244,7 @@ h1 small{font-family:'Inter',sans-serif}
   <a class="btn dark" href="https://wa.me/201281730999?text=%D8%A3%D8%B1%D8%BA%D8%A8%20%D8%A8%D9%85%D8%B9%D8%B1%D9%81%D8%A9%20%D8%AA%D9%81%D8%A7%D8%B5%D9%8A%D9%84%20%D8%A8%D8%A7%D8%B4%D9%83%D8%A7%D8%AA%D8%A8%20%D9%84%D9%84%D8%B3%D8%B9%D9%88%D8%AF%D9%8A%D8%A9"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.2z"/></svg>تواصل معنا على الواتساب</a>
 </section>
 
-<h2>ماذا يفعل النظام</h2>
+<div class="band b-navy" id="what"><div class="floaters" aria-hidden="true"><span style="top:12%;left:4%;animation-delay:0s;animation-duration:9s"><i></i><i></i><i style="width:70%"></i></span><span style="top:70%;left:10%;animation-delay:2s;animation-duration:11s"><i></i><i></i><i style="width:70%"></i></span><span style="top:30%;left:48%;animation-delay:1s;animation-duration:10s"><i></i><i></i><i style="width:70%"></i></span><span style="top:82%;left:60%;animation-delay:3s;animation-duration:8s"><i></i><i></i><i style="width:70%"></i></span><span style="top:16%;left:88%;animation-delay:1.5s;animation-duration:12s"><i></i><i></i><i style="width:70%"></i></span><span style="top:55%;left:94%;animation-delay:0.5s;animation-duration:9s"><i></i><i></i><i style="width:70%"></i></span></div><h2>ماذا يفعل النظام</h2>
 <div class="grid">
   <div class="card"><h3>استلام من أي مكان</h3><p>الواتساب، أو مجلد على جوجل درايف، أو الرفع من تطبيق باشكاتب.</p></div>
   <div class="card"><h3>المشتريات والمصروفات</h3><p>قراءة فواتير الموردين والمصروفات وتسجيلها على برنامجك المحاسبي أولاً بأول.</p></div>
@@ -222,7 +254,8 @@ h1 small{font-family:'Inter',sans-serif}
   <div class="card"><h3>بإشراف محاسبينا</h3><p>عمل الـ AI Agent يتم تحت إشراف نخبة من محاسبينا ووفق المعايير المحاسبية.</p></div>
 </div>
 
-<section id="see">
+</div>
+<div class="band b-dots"><section id="see">
   <div class="sec-h">
     <div><span class="eyebrow"><i></i>شاهد بنفسك</span><h2>من لحظة الإرسال حتى التسجيل على برنامجك.</h2></div>
     <p>هذه الشاشات التي ستعمل عليها. أرسل من المكان الذي يناسبك، والباقي على الـ AI Agent.</p>
@@ -316,18 +349,20 @@ h1 small{font-family:'Inter',sans-serif}
   </div>
 </section>
 
-<h2>خدمات إضافية</h2>
+</div>
+<div class="band b-ice" id="extra"><h2>خدمات إضافية</h2>
 <div class="grid">
   <div class="card"><h3>مسك الدفاتر بالكامل <span class="tag">خدمة إضافية</span></h3><p>محاسبونا يتولّون حسابات منشأتك كاملة: القيود والتسويات وإقفال الشهر وتقرير شهري بالعربية.</p></div>
   <div class="card"><h3>الزكاة وضريبة القيمة المضافة <span class="tag">خدمة إضافية</span></h3><p>إعداد الإقرارات وتقديمها، وكل ما يخص الزكاة والضريبة لمنشأتك.</p></div>
   <div class="card"><h3>الفوترة الإلكترونية <span class="tag">خدمة إضافية</span></h3><p>متطلبات الفوترة الإلكترونية لدى هيئة الزكاة والضريبة والجمارك.</p></div>
 </div>
 
+</div>
 <h2>الأسعار</h2>
 <p class="note">لا يوجد اشتراك ثابت: رسوم تركيب مرة واحدة، ثم تكلفة استخدام حسب عدد مستنداتك، والخدمات الإضافية بسعر منفصل. احسب كم ستدفع في دقيقة من <a href="/price?c=sa" style="color:var(--navy);font-weight:700">حاسبة السعر</a>، ويصلك السعر النهائي مكتوباً من فريقنا.</p>
 <p><a class="btn dark" href="/price?c=sa">كم ستدفع؟</a></p>
 
-<h2>كيف نعمل</h2>
+<div class="band b-dots"><h2>كيف نعمل</h2>
 <ol class="steps">
   <li><b>تواصل معنا</b>راسلنا على الواتساب وأجب عن أسئلة قصيرة عن منشأتك.</li>
   <li><b>نرسل لك السعر</b>يرسل لك الفريق عرض السعر مكتوباً على الواتساب.</li>
@@ -335,7 +370,8 @@ h1 small{font-family:'Inter',sans-serif}
   <li><b>أرسل حساباتك</b>فواتيرك ومصروفاتك وكشف البنك، والـ AI Agent يسجّلها على برنامجك بإشراف محاسبينا، وبياناتك ملكك في أي وقت.</li>
 </ol>
 
-<h2>أسئلة متكررة</h2>
+</div>
+<div class="band b-ice" id="faq"><h2>أسئلة متكررة</h2>
 <details><summary>ما هو الـ AI Agent؟</summary><p>محاسب ذكي (ذكاء اصطناعي) يستلم حسابات منشأتك: يقرأ الفاتورة أو المصروف أو كشف البنك الذي ترسله، ويسجّله على برنامجك المحاسبي، ويطابق حركات البنك، تحت إشراف نخبة من محاسبينا. لا يوجد برنامج تتعلّمه.</p></details>
 <details><summary>هل أحتاج إلى اعتماد كل مستند؟</summary><p>لا. أغلب المستندات تُسجَّل تلقائياً، وما فيه نقص أو غموض فقط يصلك عنه سؤال، وبعد ردّك يُستكمل التسجيل.</p></details>
 <details><summary>هل تعملون على برنامجي المحاسبي؟</summary><p>نعم، النظام يسجّل على برنامجك المحاسبي (مثل قيود و Zoho Books و QuickBooks). وإن لم يكن لديك برنامج، راسلنا ونحدد معك الأنسب.</p></details>
@@ -344,6 +380,7 @@ h1 small{font-family:'Inter',sans-serif}
 <details><summary>هل تقدّمون مسك الدفاتر والإقرارات؟</summary><p>نعم، كخدمات إضافية يقدّمها محاسبونا بسعر منفصل، تختارها إن احتجت إليها.</p></details>
 <details><summary>هل يوجد التزام أو عقد طويل؟</summary><p>لا يوجد عقد سنوي. شروط التعاقد يرسلها لك الفريق قبل البدء.</p></details>
 
+</div>
 <section class="cta">
   <h2>المستقبل صار عندك.</h2>
   <p>أرسل لنا رسالة على الواتساب، ويرسل لك الفريق السعر المناسب لمنشأتك مكتوباً.</p>
