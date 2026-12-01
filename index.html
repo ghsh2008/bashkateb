@@ -416,6 +416,42 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
 @keyframes leafFall{0%{opacity:0;transform:translate3d(0,0,0) rotate(var(--r0))}8%{opacity:var(--op)}85%{opacity:var(--op)}100%{opacity:0;transform:translate3d(var(--dx),var(--fy),0) rotate(var(--r1))}}
 @keyframes leafSway{from{transform:rotate(-14deg) translateX(-10px)}to{transform:rotate(14deg) translateX(10px)}}
 @media (prefers-reduced-motion:reduce){.leaves{display:none}}
+
+/* ===== colored bands + motion ===== */
+html,body{overflow-x:clip}
+.band{position:relative;isolation:isolate}
+.band::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);z-index:-2}
+.band::after{content:"";position:absolute;max-width:60vw;max-height:60vw;z-index:-1;width:520px;height:520px;border-radius:50%;filter:blur(10px);opacity:.55;pointer-events:none;animation:blobDrift 18s ease-in-out infinite alternate}
+.b-ice::before{background:linear-gradient(180deg,#F2F9FE,#E8F5FD)}
+.b-ice::after{background:radial-gradient(circle,rgba(0,199,214,.28),transparent 65%);top:-80px;left:-120px}
+.b-dots::before{background:#F7FBFE;background-image:radial-gradient(rgba(10,45,107,.10) 1.2px,transparent 1.6px);background-size:24px 24px}
+.b-dots::after{background:radial-gradient(circle,rgba(26,76,163,.18),transparent 65%);bottom:-120px;right:-100px}
+.b-navy::before{background:radial-gradient(900px 500px at 90% 0%,#1A4CA3,transparent 60%),linear-gradient(170deg,var(--navy),var(--deep))}
+.b-navy::after{background:radial-gradient(circle,rgba(0,199,214,.30),transparent 65%);bottom:-160px;left:-100px}
+@keyframes blobDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(160px,90px) scale(1.25)}}
+.b-navy{color:#fff}
+.b-navy .sec-h p{color:#C9D7EE}
+.b-navy .eyebrow{color:var(--tq)}
+.b-navy .svc{border-color:rgba(255,255,255,.14)}
+.b-navy .svc div{border-color:rgba(255,255,255,.14)}
+.b-navy .svc div:hover{background:rgba(255,255,255,.06)}
+.b-navy .svc h4{color:#fff}.b-navy .svc p{color:#C9D7EE}
+.svc .si{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,var(--ice2),#fff);box-shadow:0 8px 20px rgba(10,45,107,.10);margin-bottom:14px;transition:transform .35s}
+.svc div:hover .si{transform:translateY(-4px) rotate(-6deg)}
+.svc .si svg{width:26px;height:26px;fill:none;stroke:var(--navy);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.b-navy .svc .si{background:linear-gradient(140deg,rgba(0,199,214,.25),rgba(255,255,255,.06));box-shadow:none;border:1px solid rgba(0,199,214,.35)}
+.b-navy .svc .si svg{stroke:var(--tq)}
+.svc .n{float:left}
+.floaters{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.floaters span{position:absolute;width:54px;padding:7px 6px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);animation:floatUp 9s ease-in-out infinite alternate}
+.floaters span i{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.22);margin:4px 0}
+.floaters span i:first-child{background:rgba(0,199,214,.6);width:60%;height:4px}
+@keyframes floatUp{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-40px) rotate(8deg)}}
+.step,.who,.fc,.fq,.plan{transition:transform .35s,box-shadow .35s}
+.who:hover,.fc:hover{transform:translateY(-6px);box-shadow:0 30px 60px rgba(10,45,107,.16)}
+.step .n{animation:numGlow 4s ease-in-out infinite}
+@keyframes numGlow{0%,100%{-webkit-text-stroke-color:var(--tq)}50%{-webkit-text-stroke-color:var(--navy2)}}
+@media (prefers-reduced-motion:reduce){.band::after,.floaters span,.step .n{animation:none}}
 </style>
 </head>
 <body id="top">
@@ -470,7 +506,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
 </section>
 
 <main class="in">
-<section class="sec" id="how">
+<section class="sec band b-ice" id="how">
   <div class="sec-h rv">
     <div><span class="eyebrow"><i></i>إزاي بيشتغل</span><h2 class="h">تلات خطوات، وإنت عليك واحدة بس.</h2></div>
     <p>مش هتغيّر برنامجك ولا طريقة شغلك. ابعت حساباتك من المكان اللي يريحك، والنظام يدخّلها على البرنامج المحاسبي.</p>
@@ -485,7 +521,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
   </div>
 </section>
 
-<section class="sec" id="see">
+<section class="sec band b-dots" id="see">
   <div class="sec-h rv">
     <div><span class="eyebrow"><i></i>شوف بنفسك</span><h2 class="h">من أول ما تبعت، لحد ما يتسجّل على برنامجك.</h2></div>
     <p>نفس الشاشات اللي هتشتغل عليها. ابعت من المكان اللي يريحك، والباقي على الـ AI Agent.</p>
@@ -591,22 +627,22 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
   </div>
 </section>
 
-<section class="sec" style="padding-top:0">
+<section class="sec band b-navy"><div class="floaters" aria-hidden="true"><span style="top:12%;left:4%;animation-delay:0s;animation-duration:9s"><i></i><i></i><i style="width:70%"></i></span><span style="top:70%;left:10%;animation-delay:2s;animation-duration:11s"><i></i><i></i><i style="width:70%"></i></span><span style="top:30%;left:48%;animation-delay:1s;animation-duration:10s"><i></i><i></i><i style="width:70%"></i></span><span style="top:82%;left:60%;animation-delay:3s;animation-duration:8s"><i></i><i></i><i style="width:70%"></i></span><span style="top:16%;left:88%;animation-delay:1.5s;animation-duration:12s"><i></i><i></i><i style="width:70%"></i></span><span style="top:55%;left:94%;animation-delay:0.5s;animation-duration:9s"><i></i><i></i><i style="width:70%"></i></span></div>
   <div class="sec-h rv">
     <div><span class="eyebrow"><i></i>النظام بيعمل إيه</span><h2 class="h">بيستلم حساباتك ويدخّلها على برنامجك.</h2></div>
     <p>باشكاتب نظام بيستقبل الفواتير والمصاريف وكشوف البنك ويسجّلها على البرنامج المحاسبي، تحت إشراف محاسبينا. ولو محتاج أكتر من كده، عندنا خدمات إضافية.</p>
   </div>
   <div class="svc rv">
-    <div><span class="n lat">01</span><h4>استلام من أي مكان</h4><p>واتساب، فولدر جوجل درايف، أو رفع من تطبيق باشكاتب.</p></div>
-    <div><span class="n lat">02</span><h4>تسجيل على برنامجك</h4><p>فواتير الموردين والمصاريف وفواتير المبيعات بتتسجّل أول بأول على برنامجك المحاسبي.</p></div>
-    <div><span class="n lat">03</span><h4>مطابقة البنك</h4><p>ترفع الكشف PDF أو إكسيل، يتسجّل على البرنامج وتتطابق حركاته مع المستندات.</p></div>
-    <div><span class="n lat">04</span><h4>أسئلة للمش واضح بس</h4><p>اللي واضح بيتسجّل لوحده، واللي مش واضح بيوصلك عليه سؤال، وبعد ردك يكمّل.</p></div>
-    <div><span class="n lat">05</span><h4>بإشراف محاسبينا</h4><p>شغل الـ AI Agent ماشي تحت إشراف نخبة من محاسبينا، وحسب المعايير المحاسبية.</p></div>
-    <div><span class="n lat">06</span><h4>تنبيه المستندات<span class="soon">قريباً</span></h4><p>قبل انتهاء السجل التجاري والبطاقة الضريبية بـ 30 يوم.</p></div>
+    <div><span class="n lat">01</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H5.2L4 17.2z"/><path d="M8 9h8M8 12h5"/></svg></span><h4>استلام من أي مكان</h4><p>واتساب، فولدر جوجل درايف، أو رفع من تطبيق باشكاتب.</p></div>
+    <div><span class="n lat">02</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3M8 16h6"/></svg></span><h4>تسجيل على برنامجك</h4><p>فواتير الموردين والمصاريف وفواتير المبيعات بتتسجّل أول بأول على برنامجك المحاسبي.</p></div>
+    <div><span class="n lat">03</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18"/></svg></span><h4>مطابقة البنك</h4><p>ترفع الكشف PDF أو إكسيل، يتسجّل على البرنامج وتتطابق حركاته مع المستندات.</p></div>
+    <div><span class="n lat">04</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg></span><h4>أسئلة للمش واضح بس</h4><p>اللي واضح بيتسجّل لوحده، واللي مش واضح بيوصلك عليه سؤال، وبعد ردك يكمّل.</p></div>
+    <div><span class="n lat">05</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><h4>بإشراف محاسبينا</h4><p>شغل الـ AI Agent ماشي تحت إشراف نخبة من محاسبينا، وحسب المعايير المحاسبية.</p></div>
+    <div><span class="n lat">06</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><h4>تنبيه المستندات<span class="soon">قريباً</span></h4><p>قبل انتهاء السجل التجاري والبطاقة الضريبية بـ 30 يوم.</p></div>
   </div>
 </section>
 
-<section class="sec" id="more" style="padding-top:0">
+<section class="sec band b-ice" id="more">
   <div class="sec-h rv">
     <div><span class="eyebrow"><i></i>خدمات إضافية</span><h2 class="h">محتاج أكتر من التسجيل؟ موجودين.</h2></div>
     <p>خدمات بيقدّمها محاسبينا فوق النظام، تختار منها اللي محتاجه بس وبسعر منفصل. اللي عليه «قريباً» بنجهّزه دلوقتي.</p>
@@ -630,15 +666,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
       </div></div>
   </div>
   <div class="svc rv">
-    <div><span class="n lat">07</span><h4>ترتيب الدفاتر القديمة</h4><p>حساباتك القديمة ملخبطة؟ نرتّبها مرة واحدة في الأول.</p></div>
-    <div><span class="n lat">08</span><h4>ملف للبنك</h4><p>طالب تسهيلات؟ نجهّز ملف حساباتك وكشوفك بالشكل اللي البنك بيطلبه.</p></div>
-    <div><span class="n lat">09</span><h4>تحصيل بالنيابة عنك</h4><p>نفكّر عملاءك المتأخرين برسالة مؤدبة، ومفيش رسالة بتطلع من غير موافقتك.</p></div>
-    <div><span class="n lat">10</span><h4>مطابقة كشوف الموردين</h4><p>نطابق حسابك مع كشف المورد، ونطلّعلك الفرق لو فيه.</p></div>
-    <div><span class="n lat">11</span><h4>اسأل حساباتك<span class="soon">قريباً</span></h4><p>اسأل على الواتساب بالمصري، والرد ييجي بالأرقام من حساباتك إنت.</p></div>
-    <div><span class="n lat">12</span><h4>عهدة موظفينك<span class="soon">قريباً</span></h4><p>المندوب يبعت إيصاله، ويتسجّل على عهدته، وتشوف رصيد كل واحد.</p></div>
-    <div><span class="n lat">13</span><h4>فواتير عملائك</h4><p>ابعتلنا بيانات البيعة، ونجهّز الفاتورة على برنامجك ونبعتهالك.</p></div>
-    <div><span class="n lat">14</span><h4>أوامر الشراء والبيع</h4><p>أمر التوريد وأمر البيع بيتسجّلوا ويتربطوا بالفاتورة لما تيجي.</p></div>
-    <div><span class="n lat">15</span><h4>حسابات مشاريعك</h4><p>كل مشروع إيراده ومصاريفه وربحه لوحده.</p></div>
+    <div><span class="n lat">07</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l2 2 3-4"/></svg></span><h4>ترتيب الدفاتر القديمة</h4><p>حساباتك القديمة ملخبطة؟ نرتّبها مرة واحدة في الأول.</p></div>
+    <div><span class="n lat">08</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg></span><h4>ملف للبنك</h4><p>طالب تسهيلات؟ نجهّز ملف حساباتك وكشوفك بالشكل اللي البنك بيطلبه.</p></div>
+    <div><span class="n lat">09</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6 10v5M18 10v5"/></svg></span><h4>تحصيل بالنيابة عنك</h4><p>نفكّر عملاءك المتأخرين برسالة مؤدبة، ومفيش رسالة بتطلع من غير موافقتك.</p></div>
+    <div><span class="n lat">10</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6M14 16h6"/><path d="M10 8l4 8"/></svg></span><h4>مطابقة كشوف الموردين</h4><p>نطابق حسابك مع كشف المورد، ونطلّعلك الفرق لو فيه.</p></div>
+    <div><span class="n lat">11</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg></span><h4>اسأل حساباتك<span class="soon">قريباً</span></h4><p>اسأل على الواتساب بالمصري، والرد ييجي بالأرقام من حساباتك إنت.</p></div>
+    <div><span class="n lat">12</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M17 8h5M19.5 5.5v5"/></svg></span><h4>عهدة موظفينك<span class="soon">قريباً</span></h4><p>المندوب يبعت إيصاله، ويتسجّل على عهدته، وتشوف رصيد كل واحد.</p></div>
+    <div><span class="n lat">13</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span><h4>فواتير عملائك</h4><p>ابعتلنا بيانات البيعة، ونجهّز الفاتورة على برنامجك ونبعتهالك.</p></div>
+    <div><span class="n lat">14</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></span><h4>أوامر الشراء والبيع</h4><p>أمر التوريد وأمر البيع بيتسجّلوا ويتربطوا بالفاتورة لما تيجي.</p></div>
+    <div><span class="n lat">15</span><span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V10M9 20V4M15 20v-8M21 20V7"/></svg></span><h4>حسابات مشاريعك</h4><p>كل مشروع إيراده ومصاريفه وربحه لوحده.</p></div>
   </div>
 </section>
 </main>
@@ -650,7 +686,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
   <div><b>برنامجك</b><span>الحسابات بتتسجّل عليه وبتفضل ملكك</span></div>
 </div></div>
 
-<section class="sec in">
+<section class="sec in band b-dots">
   <div class="sec-h rv"><div><span class="eyebrow"><i></i>شهر مع باشكاتب</span><h2 class="h">الشهر بيمشي كده.</h2></div></div>
   <div class="tl rv">
     <div><i class="lat">1</i><b>أول يوم</b><p>نربط برنامجك المحاسبي، ونجهّزلك طرق الإرسال: واتساب، فولدر درايف، والتطبيق.</p></div>
@@ -685,7 +721,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
   </div>
 </div></section>
 
-<section class="sec in" id="faq">
+<section class="sec in band b-ice" id="faq">
   <div class="sec-h rv"><div><span class="eyebrow"><i></i>أسئلة</span><h2 class="h">قبل ما تسأل.</h2></div></div>
   <div class="faq rv">
     <details class="fq"><summary>يعني إيه AI Agent؟</summary><p>محاسب ذكي (ذكاء اصطناعي) بيستلم حساباتك: بيقرا الفاتورة أو المصروف أو كشف البنك اللي بتبعته، ويسجّله على برنامجك المحاسبي، ويطابق حركات البنك. مش برنامج هتتعلّمه، إنت بتبعت وبس.</p></details>
