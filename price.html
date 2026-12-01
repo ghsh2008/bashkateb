@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اعرف سعرك — باشكاتب</title>
+<meta name="description" content="احسب سعر باشكاتب بنفسك: جاوب على كام سؤال عن شغلك، ويطلعلك رسوم التركيب وتكلفة الاستخدام الشهرية في مصر أو السعودية.">
+<link rel="canonical" href="https://bashkateb.net/price">
+<meta property="og:image" content="https://bashkateb.net/assets/social-avatar-1080.png">
+<meta property="og:title" content="اعرف سعرك — باشكاتب">
+<meta name="theme-color" content="#061E4A">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/assets/bashkateb-icon.svg"><link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Changa:wght@700;800&family=Inter:wght@600;700;800&display=swap">
+<style>
+:root{--navy:#0A2D6B;--deep:#061E4A;--tq:#00C7D6;--tq2:#00A9B8;--ice:#F2F9FE;--ice2:#E6F6FF;--line:#D6E6F2;--ink:#10203A;--muted:#4A5B7A;--pad:clamp(16px,5vw,56px)}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Readex Pro',system-ui,sans-serif;background:#fff;color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 var(--pad)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:'Changa';font-weight:800;font-size:24px;color:var(--navy)}
+.logo svg{width:40px;height:40px}
+.back{color:var(--muted);text-decoration:none;font-size:15px}
+.lat{font-family:'Inter',sans-serif;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.top{background:var(--ice);border-radius:28px;padding:clamp(24px,4vw,44px);margin-top:4px}
+h1{font-family:'Changa';font-weight:800;color:var(--navy);font-size:clamp(32px,5vw,52px);line-height:1.25;margin:0 0 8px}
+.top p{margin:0;color:var(--muted);font-size:clamp(16px,2vw,19px);max-width:60ch}
+.layout{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;margin:24px 0 40px;align-items:start}
+.q{border:1px solid var(--line);border-radius:22px;padding:20px 22px;margin-bottom:14px}
+.q h3{margin:0 0 4px;font-size:18px;color:var(--navy);display:flex;gap:10px;align-items:center}
+.q h3 i{font-style:normal;width:28px;height:28px;flex:none;border-radius:50%;background:var(--navy);color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center}
+.q .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+.seg{display:flex;flex-wrap:wrap;gap:10px}
+.seg label{flex:1 1 140px;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;color:var(--navy);transition:.15s}
+.seg input:checked+span{border-color:var(--tq2);background:var(--ice2)}
+.seg input:focus-visible+span{outline:3px solid var(--tq);outline-offset:2px}
+.num{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.num input[type=range]{flex:1 1 220px;accent-color:var(--tq2)}
+.num input[type=number],select,.f input{font:inherit;font-size:17px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:120px;color:var(--ink);background:#fff}
+select{width:100%}
+.chk{display:flex;flex-direction:column;gap:10px}
+.chk label{display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--tq2)}
+.res{position:sticky;top:16px;background:linear-gradient(170deg,#123A80,var(--deep));color:#fff;border-radius:26px;padding:26px;box-shadow:0 30px 60px rgba(10,45,107,.25)}
+.res h2{font-family:'Changa';font-size:24px;margin:0 0 14px}
+.row{border-top:1px solid rgba(255,255,255,.14);padding:14px 0}
+.row:first-of-type{border-top:0;padding-top:0}
+.row .l{color:#AFC4E6;font-size:15px}
+.row .v{font-family:'Changa';font-weight:800;font-size:38px;line-height:1.2;color:#fff}
+.row .v small{font-family:'Readex Pro';font-size:16px;font-weight:500;color:#AFC4E6}
+.row .d{color:#C9D7EE;font-size:14px}
+.quote{background:rgba(0,199,214,.12);border:1px solid rgba(0,199,214,.45);border-radius:16px;padding:14px 16px;color:#E6F6FF;font-size:15px;margin-top:6px}
+.inc{margin:6px 0 0;padding:0;list-style:none;font-size:14px;color:#C9D7EE}
+.inc li::before{content:"✓  ";color:var(--tq);font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--tq);color:var(--navy);font-weight:700;border-radius:14px;padding:13px 20px;text-decoration:none;font-size:16px;min-height:48px;border:0;cursor:pointer;font-family:inherit;width:100%}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.35)}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.f input{width:100%;font-size:15px}
+.acts{display:grid;gap:10px;margin-top:10px}
+.small{font-size:13px;color:#9FB3D6;margin-top:12px;line-height:1.6}
+.ok{display:none;background:rgba(0,199,214,.15);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}
+.err{display:none;color:#FFB4B4;font-size:14px;margin-top:8px}
+.hide{display:none!important}
+footer{color:var(--muted);font-size:14px;padding:10px 0 40px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+footer a{text-decoration:none}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.res{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="logo" href="/"><svg viewBox="0 0 400 400" aria-hidden="true"><rect width="400" height="400" rx="92" fill="#0A2D6B"/><g transform="translate(88 124) scale(1.02)"><path d="M0 0 H62 C90 0 104 16 104 40 C104 56 97 68 86 75 C100 82 108 96 108 114 C108 142 90 160 60 160 H0 Z M30 28 H58 C68 28 74 34 74 43 C74 52 68 58 58 58 H30 Z M30 88 H60 C72 88 78 96 78 110 C78 124 72 132 60 132 H30 Z" fill="#fff" fill-rule="evenodd"/><path d="M104 0 H134 V62 L178 0 H216 L162 76 L220 160 H182 L144 104 L134 118 V160 H104 Z" fill="#00C7D6" stroke="#0A2D6B" stroke-width="9" paint-order="stroke"/><path d="M120 -8 C144 -20 168 -36 184 -56 L202 -38 C182 -20 150 -8 120 -8 Z" fill="#00C7D6"/></g></svg>باشكاتب</a>
+  <a class="back" id="back" href="/">← الرجوع للموقع</a>
+</header>
+
+<section class="top">
+  <h1 id="t-h1">اعرف سعرك</h1>
+  <p id="t-sub">جاوب على كام سؤال عن شغلك، والسعر بيتحسب قدامك على طول.</p>
+</section>
+
+<div class="layout">
+<form id="calc" onsubmit="return false">
+  <div class="q"><h3><i class="lat">1</i><span id="q1">إنت فين؟</span></h3>
+    <div class="seg"><label><input type="radio" name="c" value="eg" checked><span>مصر</span></label><label><input type="radio" name="c" value="sa"><span>السعودية</span></label></div></div>
+
+  <div class="q"><h3><i class="lat">2</i><span id="q2">إنت مين؟</span></h3>
+    <div class="seg"><label><input type="radio" name="t" value="owner" checked><span id="o-owner">صاحب شركة</span></label><label><input type="radio" name="t" value="office"><span id="o-office">مكتب محاسبة / محاسب</span></label></div></div>
+
+  <div class="q" id="box-co"><h3><i class="lat">3</i><span id="q3o">عندك كام شركة؟</span></h3>
+    <p class="hint" id="h3o">لو عندك فروع على نفس السجل التجاري، اعتبرها شركة واحدة.</p>
+    <div class="seg"><label><input type="radio" name="co" value="1" checked><span id="o-one">شركة واحدة</span></label><label><input type="radio" name="co" value="many"><span id="o-many">أكتر من شركة، أو فروع كل واحد بسجل</span></label></div></div>
+
+  <div class="q hide" id="box-off"><h3><i class="lat">3</i><span id="q3f">بتدير حسابات كام شركة؟</span></h3>
+    <div class="num"><input type="range" id="offR" min="1" max="100" value="10"><input type="number" id="offN" min="1" max="1000" value="10" inputmode="numeric" aria-labelledby="q3f"></div></div>
+
+  <div class="q"><h3><i class="lat">4</i><span id="q4">كام مستند في الشهر تقريباً؟</span></h3>
+    <p class="hint" id="h4">فواتير شراء + فواتير بيع + إيصالات مصاريف.</p>
+    <div class="num"><input type="range" id="docR" min="0" max="2000" step="10" value="100"><input type="number" id="docN" min="0" max="100000" value="100" inputmode="numeric" aria-labelledby="q4"></div></div>
+
+  <div class="q"><h3><i class="lat">5</i><span id="q5">كام حساب بنكي؟</span></h3>
+    <p class="hint" id="h5">مطابقة البنك داخلة في السعر.</p>
+    <div class="num"><input type="number" id="bank" min="0" max="200" value="1" inputmode="numeric" aria-labelledby="q5"></div></div>
+
+  <div class="q"><h3><i class="lat">6</i><span id="q6">شغال على أنهي برنامج محاسبي؟</span></h3>
+    <select id="sw" aria-labelledby="q6"><option value="">مش عارف / مفيش</option><option>Zoho Books</option><option>Qoyod</option><option>Wafeq</option><option>QuickBooks</option><option>Daftra</option><option>Odoo</option><option>Xero</option><option>Excel</option><option>برنامج تاني</option></select></div>
+
+  <div class="q"><h3><i class="lat">7</i><span id="q7">محتاج خدمات إضافية؟</span></h3>
+    <p class="hint" id="h7">بيقدّمها محاسبينا بسعر منفصل، ونبعتلك عرضها مكتوب.</p>
+    <div class="chk"><label><input type="checkbox" id="x-books"><span id="x1">مسك الدفاتر بالكامل</span></label><label><input type="checkbox" id="x-tax"><span id="x2">الإقرارات الضريبية</span></label></div></div>
+</form>
+
+<aside class="res" aria-live="polite">
+  <h2 id="r-h">سعرك</h2>
+  <div id="r-calc">
+    <div class="row"><div class="l" id="r-l1">رسوم التركيب (مرة واحدة)</div><div class="v"><span class="lat" id="setup">5,000</span> <small id="cur1">ج</small></div><div class="d" id="setupD"></div></div>
+    <div class="row"><div class="l" id="r-l2">الاستخدام في الشهر (تقريباً)</div><div class="v"><span class="lat" id="usage">500</span> <small id="cur2">ج</small></div><div class="d" id="usageD"></div>
+      <ul class="inc"><li id="i1">تسجيل الفواتير والمصاريف على برنامجك</li><li id="i2">مطابقة البنك والتقارير من غير رسوم زيادة</li><li id="i3">بإشراف محاسبينا</li></ul></div>
+  </div>
+  <div class="quote hide" id="r-quote"></div>
+  <div class="quote hide" id="r-extra"></div>
+
+  <div class="f"><input id="nm" placeholder="اسمك" maxlength="120" autocomplete="name" aria-label="اسمك"><input id="ph" placeholder="رقم الواتساب" inputmode="tel" maxlength="20" autocomplete="tel" aria-label="رقم الواتساب"></div>
+  <div class="acts"><button class="btn" id="go" type="button">ابدأ بالسعر ده</button><a class="btn ghost" id="wa" href="#" target="_blank" rel="noopener">ابعت النتيجة على الواتساب</a></div>
+  <div class="ok" id="ok">وصلت ✓ فريقنا هيكلّمك على الواتساب.</div>
+  <div class="err" id="err">اكتب اسمك ورقم الواتساب.</div>
+  <p class="small" id="fine">السعر تقديري على المعلومات اللي كتبتها، والسعر النهائي بيوصلك مكتوب من فريقنا. اشتراك البرنامج المحاسبي نفسه بيدفعه العميل لصاحب البرنامج.</p>
+</aside>
+</div>
+
+<footer><span>© 2026 باشكاتب</span><span><a href="/">الرئيسية</a> · <a href="/terms">شروط الخدمة</a> · <a href="/privacy">سياسة البيانات</a></span></footer>
+</div>
+
+<script>
+(function(){
+var P={eg:{cur:'ج',curW:'جنيه',ownerSetup:5000,offBase:10000,offPer:1000,doc:5,min:300},
+       sa:{cur:'ريال',curW:'ريال',ownerSetup:2500,offBase:5000,offPer:250,doc:4,min:100}};
+var T={eg:{h1:'اعرف سعرك',sub:'جاوب على كام سؤال عن شغلك، والسعر بيتحسب قدامك على طول.',q1:'إنت فين؟',q2:'إنت مين؟','o-owner':'صاحب شركة','o-office':'مكتب محاسبة / محاسب',q3o:'عندك كام شركة؟',h3o:'لو عندك فروع على نفس السجل التجاري، اعتبرها شركة واحدة.','o-one':'شركة واحدة','o-many':'أكتر من شركة، أو فروع كل واحد بسجل',q3f:'بتدير حسابات كام شركة؟',q4:'كام مستند في الشهر تقريباً؟',h4:'فواتير شراء + فواتير بيع + إيصالات مصاريف.',q5:'كام حساب بنكي؟',h5:'مطابقة البنك داخلة في السعر.',q6:'شغال على أنهي برنامج محاسبي؟',q7:'محتاج خدمات إضافية؟',h7:'بيقدّمها محاسبينا بسعر منفصل، ونبعتلك عرضها مكتوب.',x1:'مسك الدفاتر بالكامل',x2:'الإقرارات الضريبية','r-h':'سعرك','r-l1':'رسوم التركيب (مرة واحدة)','r-l2':'الاستخدام في الشهر (تقريباً)',i1:'تسجيل الفواتير والمصاريف على برنامجك',i2:'مطابقة البنك والتقارير من غير رسوم زيادة',i3:'بإشراف محاسبينا',go:'ابدأ بالسعر ده',wa:'ابعت النتيجة على الواتساب',ok:'وصلت ✓ فريقنا هيكلّمك على الواتساب.',err:'اكتب اسمك ورقم الواتساب.',fine:'السعر تقديري على المعلومات اللي كتبتها، والسعر النهائي بيوصلك مكتوب من فريقنا. اشتراك البرنامج المحاسبي نفسه بيدفعه العميل لصاحب البرنامج.',nm:'اسمك',ph:'رقم الواتساب',
+   many:'عندك أكتر من شركة أو فروع بسجلات منفصلة؟ فريقنا هيبعتلك عرض سعر مكتوب على حجم شغلك. سيب اسمك ورقمك تحت.',extra:function(a){return 'و'+a+': بعرض سعر مكتوب من فريقنا.';},
+   minNote:function(m,c){return 'الحد الأدنى للاستخدام '+m+' '+c+' في الشهر';},perDoc:function(n,r,c){return n+' مستند × '+r+' '+c;},offD:function(b,n,p,c){return b+' '+c+' + '+p+' '+c+' × '+n+' شركة';},backUrl:'/'},
+    sa:{h1:'اعرف سعرك',sub:'أجب عن أسئلة قليلة عن عملك، ويُحسب السعر أمامك مباشرة.',q1:'أين منشأتك؟',q2:'من أنت؟','o-owner':'صاحب منشأة','o-office':'مكتب محاسبة / محاسب',q3o:'كم منشأة لديك؟',h3o:'الفروع على سجل تجاري واحد تُعد منشأة واحدة.','o-one':'منشأة واحدة','o-many':'أكثر من منشأة، أو فروع بسجلات منفصلة',q3f:'كم منشأة تدير حساباتها؟',q4:'كم مستنداً في الشهر تقريباً؟',h4:'فواتير مشتريات + فواتير مبيعات + إيصالات مصروفات.',q5:'كم حساباً بنكياً؟',h5:'مطابقة البنك مشمولة في السعر.',q6:'ما برنامجك المحاسبي؟',q7:'هل تحتاج خدمات إضافية؟',h7:'يقدّمها محاسبونا بسعر منفصل، ونرسل لك عرضها مكتوباً.',x1:'مسك الدفاتر بالكامل',x2:'الزكاة وضريبة القيمة المضافة','r-h':'سعرك','r-l1':'رسوم التركيب (مرة واحدة)','r-l2':'الاستخدام الشهري (تقريباً)',i1:'تسجيل الفواتير والمصروفات على برنامجك',i2:'مطابقة البنك والتقارير بدون رسوم إضافية',i3:'بإشراف محاسبينا',go:'ابدأ بهذا السعر',wa:'أرسل النتيجة على الواتساب',ok:'وصلت ✓ يتواصل معك فريقنا على الواتساب.',err:'اكتب اسمك ورقم الجوال.',fine:'السعر تقديري بناءً على المعلومات التي أدخلتها، ويصلك السعر النهائي مكتوباً من فريقنا. اشتراك البرنامج المحاسبي نفسه يدفعه العميل لمزوّد البرنامج.',nm:'اسمك',ph:'رقم الجوال (واتساب)',
+   many:'لديك أكثر من منشأة أو فروع بسجلات منفصلة؟ يرسل لك فريقنا عرض سعر مكتوباً حسب حجم عملك. اترك اسمك ورقمك بالأسفل.',extra:function(a){return 'و'+a+': بعرض سعر مكتوب من فريقنا.';},
+   minNote:function(m,c){return 'الحد الأدنى للاستخدام '+m+' '+c+' شهرياً';},perDoc:function(n,r,c){return n+' مستند × '+r+' '+c;},offD:function(b,n,p,c){return b+' '+c+' + '+p+' '+c+' × '+n+' منشأة';},backUrl:'/sa'}};
+var $=function(i){return document.getElementById(i)}, f=function(n){return Math.round(n).toLocaleString('en-US')};
+var qs=new URLSearchParams(location.search); if(qs.get('c')==='sa'){document.querySelector('input[name=c][value=sa]').checked=true;}
+function v(n){var e=document.querySelector('input[name='+n+']:checked');return e?e.value:'';}
+function link(r,n){r.addEventListener('input',function(){n.value=r.value;calc();});n.addEventListener('input',function(){var x=Math.max(0,parseInt(n.value||0,10));if(x<=+r.max)r.value=x;calc();});}
+link($('offR'),$('offN')); link($('docR'),$('docN'));
+document.querySelectorAll('#calc input,#calc select').forEach(function(e){e.addEventListener('change',calc);});
+var last={};
+function calc(){
+  var c=v('c'),t=v('t'),p=P[c],tx=T[c];
+  Object.keys(tx).forEach(function(k){if(typeof tx[k]==='string'&&$(k)){ if(k==='nm'||k==='ph')$(k).placeholder=tx[k]; else $(k).textContent=tx[k];}});
+  $('back').href=tx.backUrl; $('cur1').textContent=p.cur; $('cur2').textContent=p.cur;
+  var off=t==='office'; $('box-co').classList.toggle('hide',off); $('box-off').classList.toggle('hide',!off);
+  var many=!off&&v('co')==='many', docs=Math.max(0,parseInt($('docN').value||0,10)), n=Math.max(1,parseInt($('offN').value||1,10));
+  var setup=off?p.offBase+p.offPer*n:p.ownerSetup, raw=docs*p.doc, usage=Math.max(raw,p.min);
+  $('r-calc').classList.toggle('hide',many); $('r-quote').classList.toggle('hide',!many); $('r-quote').textContent=tx.many;
+  $('setup').textContent=f(setup); $('setupD').textContent=off?tx.offD(f(p.offBase),n,f(p.offPer),p.cur):'';
+  $('usage').textContent=f(usage); $('usageD').textContent=raw<p.min?tx.minNote(f(p.min),p.cur):tx.perDoc(f(docs),p.doc,p.cur);
+  var ex=[]; if($('x-books').checked)ex.push(tx.x1); if($('x-tax').checked)ex.push(tx.x2);
+  $('r-extra').classList.toggle('hide',!ex.length); if(ex.length)$('r-extra').textContent=tx.extra(ex.join(' و'));
+  var lines=['حاسبة السعر - '+(c==='sa'?'السعودية':'مصر'),(off?'مكتب محاسبة، '+n+' شركة':'صاحب شركة'+(many?'، أكتر من شركة/فروع بسجلات منفصلة':'، شركة واحدة')),'المستندات في الشهر: '+docs,'الحسابات البنكية: '+($('bank').value||0),'البرنامج: '+($('sw').value||'مش محدد')];
+  if(!many)lines.push('التركيب: '+f(setup)+' '+p.curW+'، الاستخدام الشهري تقريباً: '+f(usage)+' '+p.curW);
+  if(ex.length)lines.push('خدمات إضافية: '+ex.join('، '));
+  last={c:c,off:off,n:n,docs:docs,lines:lines};
+  $('wa').href='https://wa.me/201281730999?text='+encodeURIComponent((c==='sa'?'السلام عليكم، حسبت السعر على موقع باشكاتب:\n':'أهلاً، حسبت السعر على موقع باشكاتب:\n')+lines.slice(1).join('\n'));
+}
+calc();
+$('go').addEventListener('click',function(){
+  var nm=$('nm').value.trim(),ph=$('ph').value.trim(); $('err').style.display='none';
+  if(nm.length<2||ph.replace(/\D/g,'').length<8){$('err').style.display='block';return;}
+  var b=$('go'); b.disabled=true;
+  var SUPA='https://vuqydfqlfnzfwsosbrmo.supabase.co',KEY='sb_publishable_s2UGFZt4qRq1Jgvs86RYFA_N5nxYmz8';
+  var note=(last.c==='sa'?'السعودية - ':'')+last.lines.join(' | ');
+  var body={name:nm,company:null,phone:ph,email:null,activity:last.off?'مكتب محاسبة':'صاحب شركة',docs_per_month:last.off?(last.n+' شركة، '+last.docs+' مستند'):String(last.docs),software:$('sw').value||null,note:note,source:'website',utm:{src:qs.get('utm_source'),camp:qs.get('utm_campaign'),med:qs.get('utm_medium'),ref:document.referrer||null,page:'price'}};
+  fetch(SUPA+'/rest/v1/bk_leads',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY,'Prefer':'return=minimal'},body:JSON.stringify(body)})
+  .then(function(r){if(!r.ok)throw 0;$('ok').style.display='block';b.style.display='none';})
+  .catch(function(){$('err').textContent='حصلت مشكلة. ابعت النتيجة على الواتساب بدلها.';$('err').style.display='block';b.disabled=false;});
+});
+})();
+</script>
+<script>
+(function(){try{var q=new URLSearchParams(location.search);fetch('https://vuqydfqlfnzfwsosbrmo.supabase.co/functions/v1/bk-visit',{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({p:location.pathname,r:document.referrer||null,s:q.get('utm_source'),c:q.get('utm_campaign'),m:q.get('utm_medium')})}).catch(function(){});}catch(e){}})();
+</script>
+</body>
+</html>
