@@ -402,6 +402,20 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
 .ftag i{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;color:#fff;flex:none}
 .ftag small{display:block;color:var(--muted);font-size:11px}
 @media(max-width:900px){.srow,.srow.rev{grid-template-columns:1fr}.srow.rev .stxt{order:0}.sstage{min-height:0}.ftag{display:none}.drv{grid-template-columns:1fr}.drv .side{display:none}}
+
+/* falling invoices on first load */
+.leaves{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.leaf{position:absolute;top:-120px;will-change:transform,opacity;animation:leafFall var(--d) cubic-bezier(.35,.1,.5,1) var(--dl) forwards;opacity:0}
+.leaf .pp{width:var(--w);background:#fff;border-radius:6px;padding:8px 7px 7px;box-shadow:0 10px 24px rgba(0,0,0,.28);animation:leafSway var(--sw) ease-in-out var(--dl) infinite alternate;transform-origin:50% -40%}
+.leaf .pp b{display:block;height:5px;border-radius:3px;background:var(--navy);width:55%;margin-bottom:6px}
+.leaf .pp i{display:block;height:3px;border-radius:2px;background:#DCE5EF;margin:4px 0}
+.leaf .pp em{display:block;font:700 9px Inter,sans-serif;font-style:normal;color:var(--navy);direction:ltr;text-align:left;border-top:1px dashed #C9D4E2;margin-top:6px;padding-top:4px}
+.leaf .pp.tq b{background:var(--tq2)}
+.leaf .pp.ok::after{content:"✓";position:absolute;top:-7px;left:-7px;width:18px;height:18px;border-radius:50%;background:var(--tq);color:var(--navy);font:800 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center}
+.leaf .pp{position:relative}
+@keyframes leafFall{0%{opacity:0;transform:translate3d(0,0,0) rotate(var(--r0))}8%{opacity:var(--op)}85%{opacity:var(--op)}100%{opacity:0;transform:translate3d(var(--dx),var(--fy),0) rotate(var(--r1))}}
+@keyframes leafSway{from{transform:rotate(-14deg) translateX(-10px)}to{transform:rotate(14deg) translateX(10px)}}
+@media (prefers-reduced-motion:reduce){.leaves{display:none}}
 </style>
 </head>
 <body id="top">
@@ -760,6 +774,26 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
   if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('on')});return;}
   var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target);}})},{rootMargin:'0px 0px -8% 0px',threshold:.08});
   els.forEach(function(e){io.observe(e)});
+})();
+</script>
+<script>
+/* invoices falling like leaves when the page first opens */
+(function(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var hero=document.querySelector('.hero'); if(!hero)return;
+  var box=document.createElement('div'); box.className='leaves'; box.setAttribute('aria-hidden','true');
+  var H=hero.offsetHeight, W=hero.offsetWidth, n=W<700?11:20, amts=['4,200','12,540','850','31,200','1,250','6,000','2,975','18,400','640','9,300'];
+  for(var k=0;k<n;k++){
+    var l=document.createElement('div'); l.className='leaf';
+    var w=W<700?46+Math.random()*18:56+Math.random()*26, lines=2+Math.floor(Math.random()*3), h='<div class="pp'+(Math.random()<.35?' tq':'')+(Math.random()<.3?' ok':'')+'"><b></b>';
+    for(var j=0;j<lines;j++)h+='<i style="width:'+(55+Math.random()*45)+'%"></i>';
+    h+='<em>'+amts[k%amts.length]+'</em></div>'; l.innerHTML=h;
+    var d=5.5+Math.random()*4, dl=Math.random()*2.6;
+    l.style.cssText='left:'+(Math.random()*96)+'%;--w:'+w+'px;--d:'+d+'s;--dl:'+dl+'s;--sw:'+(1.2+Math.random()*1.4)+'s;--dx:'+((Math.random()-.5)*260)+'px;--fy:'+(H+180)+'px;--r0:'+((Math.random()-.5)*60)+'deg;--r1:'+((Math.random()-.5)*540)+'deg;--op:'+(.7+Math.random()*.3);
+    box.appendChild(l);
+  }
+  hero.appendChild(box);
+  setTimeout(function(){box.remove();},13500);
 })();
 </script>
 <script>
