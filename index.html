@@ -403,6 +403,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-of
 .ftag small{display:block;color:var(--muted);font-size:11px}
 @media(max-width:900px){.srow,.srow.rev{grid-template-columns:1fr}.srow.rev .stxt{order:0}.sstage{min-height:0}.ftag{display:none}.drv{grid-template-columns:1fr}.drv .side{display:none}}
 
+
+.bk td:nth-child(2){white-space:normal}
+.bk .pill2{font-size:10.5px;padding:3px 8px}
+.bk .hd{gap:10px}.bk .hd b{font-size:15px}.bk .hd span{font-size:11px;white-space:nowrap}
+@media(max-width:1100px){.bk th:first-child,.bk td:first-child{display:none}}
+@media(max-width:480px){.bk{padding:12px}.bk td,.bk th{padding:7px 4px}.bk .hd span{display:none}}
+.srow.rev{grid-template-columns:1.15fr 1fr}
+@media(max-width:900px){.srow.rev{grid-template-columns:1fr}}
 /* falling invoices on first load */
 .leaves{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .leaf{position:absolute;top:-120px;will-change:transform,opacity;animation:leafFall var(--d) cubic-bezier(.35,.1,.5,1) var(--dl) forwards;opacity:0}
