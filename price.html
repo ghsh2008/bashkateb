@@ -91,7 +91,7 @@ footer a{text-decoration:none}
 
   <div class="q" id="box-co"><h3><i class="lat">3</i><span id="q3o">عندك كام شركة؟</span></h3>
     <p class="hint" id="h3o">لو عندك فروع على نفس السجل التجاري، اعتبرها شركة واحدة.</p>
-    <div class="seg"><label><input type="radio" name="co" value="1" checked><span id="o-one">شركة واحدة</span></label><label><input type="radio" name="co" value="many"><span id="o-many">أكتر من شركة، أو فروع كل واحد بسجل</span></label></div></div>
+    <div class="num"><input type="range" id="coR" min="1" max="20" value="1"><input type="number" id="coN" min="1" max="200" value="1" inputmode="numeric" aria-labelledby="q3o"></div></div>
 
   <div class="q hide" id="box-off"><h3><i class="lat">3</i><span id="q3f">بتدير حسابات كام شركة؟</span></h3>
     <div class="num"><input type="range" id="offR" min="1" max="100" value="10"><input type="number" id="offN" min="1" max="1000" value="10" inputmode="numeric" aria-labelledby="q3f"></div></div>
@@ -137,17 +137,17 @@ footer a{text-decoration:none}
 (function(){
 var P={eg:{cur:'ج',curW:'جنيه',ownerSetup:5000,offBase:10000,offPer:1000,doc:5,min:300},
        sa:{cur:'ريال',curW:'ريال',ownerSetup:2500,offBase:5000,offPer:250,doc:4,min:100}};
-var T={eg:{h1:'اعرف سعرك',sub:'جاوب على كام سؤال عن شغلك، والسعر بيتحسب قدامك على طول.',q1:'إنت فين؟',q2:'إنت مين؟','o-owner':'صاحب شركة','o-office':'مكتب محاسبة / محاسب',q3o:'عندك كام شركة؟',h3o:'لو عندك فروع على نفس السجل التجاري، اعتبرها شركة واحدة.','o-one':'شركة واحدة','o-many':'أكتر من شركة، أو فروع كل واحد بسجل',q3f:'بتدير حسابات كام شركة؟',q4:'كام مستند في الشهر تقريباً؟',h4:'فواتير شراء + فواتير بيع + إيصالات مصاريف.',q5:'كام حساب بنكي؟',h5:'مطابقة البنك داخلة في السعر.',q6:'شغال على أنهي برنامج محاسبي؟',q7:'محتاج خدمات إضافية؟',h7:'بيقدّمها محاسبينا بسعر منفصل، ونبعتلك عرضها مكتوب.',x1:'مسك الدفاتر بالكامل',x2:'الإقرارات الضريبية','r-h':'سعرك','r-l1':'رسوم التركيب (مرة واحدة)','r-l2':'الاستخدام في الشهر (تقريباً)',i1:'تسجيل الفواتير والمصاريف على برنامجك',i2:'مطابقة البنك والتقارير من غير رسوم زيادة',i3:'بإشراف محاسبينا',go:'ابدأ بالسعر ده',wa:'ابعت النتيجة على الواتساب',ok:'وصلت ✓ فريقنا هيكلّمك على الواتساب.',err:'اكتب اسمك ورقم الواتساب.',fine:'السعر تقديري على المعلومات اللي كتبتها، والسعر النهائي بيوصلك مكتوب من فريقنا. اشتراك البرنامج المحاسبي نفسه بيدفعه العميل لصاحب البرنامج.',nm:'اسمك',ph:'رقم الواتساب',
+var T={eg:{h1:'اعرف سعرك',sub:'جاوب على كام سؤال عن شغلك، والسعر بيتحسب قدامك على طول.',q1:'إنت فين؟',q2:'إنت مين؟','o-owner':'صاحب شركة','o-office':'مكتب محاسبة / محاسب',q3o:'عندك كام شركة؟',h3o:'الفروع اللي على نفس السجل التجاري تتحسب شركة واحدة. من تاني شركة التركيب بنص السعر.',q3f:'بتدير حسابات كام شركة؟',q4:'كام مستند في الشهر تقريباً؟ (لكل الشركات)',h4:'فواتير شراء + فواتير بيع + إيصالات مصاريف.',q5:'كام حساب بنكي؟',h5:'مطابقة البنك داخلة في السعر.',q6:'شغال على أنهي برنامج محاسبي؟',q7:'محتاج خدمات إضافية؟',h7:'بيقدّمها محاسبينا بسعر منفصل، ونبعتلك عرضها مكتوب.',x1:'مسك الدفاتر بالكامل',x2:'الإقرارات الضريبية','r-h':'سعرك','r-l1':'رسوم التركيب (مرة واحدة)','r-l2':'الاستخدام في الشهر (تقريباً)',i1:'تسجيل الفواتير والمصاريف على برنامجك',i2:'مطابقة البنك والتقارير من غير رسوم زيادة',i3:'بإشراف محاسبينا',go:'ابدأ بالسعر ده',wa:'ابعت النتيجة على الواتساب',ok:'وصلت ✓ فريقنا هيكلّمك على الواتساب.',err:'اكتب اسمك ورقم الواتساب.',fine:'السعر تقديري على المعلومات اللي كتبتها، والسعر النهائي بيوصلك مكتوب من فريقنا. اشتراك البرنامج المحاسبي نفسه بيدفعه العميل لصاحب البرنامج.',nm:'اسمك',ph:'رقم الواتساب',
    many:'عندك أكتر من شركة أو فروع بسجلات منفصلة؟ فريقنا هيبعتلك عرض سعر مكتوب على حجم شغلك. سيب اسمك ورقمك تحت.',extra:function(a){return 'و'+a+': بعرض سعر مكتوب من فريقنا.';},
-   minNote:function(m,c){return 'الحد الأدنى للاستخدام '+m+' '+c+' في الشهر';},perDoc:function(n,r,c){return n+' مستند × '+r+' '+c;},offD:function(b,n,p,c){return b+' '+c+' + '+p+' '+c+' × '+n+' شركة';},backUrl:'/'},
-    sa:{h1:'اعرف سعرك',sub:'أجب عن أسئلة قليلة عن عملك، ويُحسب السعر أمامك مباشرة.',q1:'أين منشأتك؟',q2:'من أنت؟','o-owner':'صاحب منشأة','o-office':'مكتب محاسبة / محاسب',q3o:'كم منشأة لديك؟',h3o:'الفروع على سجل تجاري واحد تُعد منشأة واحدة.','o-one':'منشأة واحدة','o-many':'أكثر من منشأة، أو فروع بسجلات منفصلة',q3f:'كم منشأة تدير حساباتها؟',q4:'كم مستنداً في الشهر تقريباً؟',h4:'فواتير مشتريات + فواتير مبيعات + إيصالات مصروفات.',q5:'كم حساباً بنكياً؟',h5:'مطابقة البنك مشمولة في السعر.',q6:'ما برنامجك المحاسبي؟',q7:'هل تحتاج خدمات إضافية؟',h7:'يقدّمها محاسبونا بسعر منفصل، ونرسل لك عرضها مكتوباً.',x1:'مسك الدفاتر بالكامل',x2:'الزكاة وضريبة القيمة المضافة','r-h':'سعرك','r-l1':'رسوم التركيب (مرة واحدة)','r-l2':'الاستخدام الشهري (تقريباً)',i1:'تسجيل الفواتير والمصروفات على برنامجك',i2:'مطابقة البنك والتقارير بدون رسوم إضافية',i3:'بإشراف محاسبينا',go:'ابدأ بهذا السعر',wa:'أرسل النتيجة على الواتساب',ok:'وصلت ✓ يتواصل معك فريقنا على الواتساب.',err:'اكتب اسمك ورقم الجوال.',fine:'السعر تقديري بناءً على المعلومات التي أدخلتها، ويصلك السعر النهائي مكتوباً من فريقنا. اشتراك البرنامج المحاسبي نفسه يدفعه العميل لمزوّد البرنامج.',nm:'اسمك',ph:'رقم الجوال (واتساب)',
+   minNote:function(m,c){return 'الحد الأدنى للاستخدام '+m+' '+c+' في الشهر';},perDoc:function(n,r,c){return n+' مستند × '+r+' '+c;},offD:function(b,n,p,c){return b+' '+c+' + '+p+' '+c+' × '+n+' شركة';},coD:function(a,k,h,c){return a+' '+c+' أول شركة + '+h+' '+c+' × '+k+' شركة زيادة';},backUrl:'/'},
+    sa:{h1:'اعرف سعرك',sub:'أجب عن أسئلة قليلة عن عملك، ويُحسب السعر أمامك مباشرة.',q1:'أين منشأتك؟',q2:'من أنت؟','o-owner':'صاحب منشأة','o-office':'مكتب محاسبة / محاسب',q3o:'كم منشأة لديك؟',h3o:'الفروع على سجل تجاري واحد تُعد منشأة واحدة. من المنشأة الثانية التركيب بنصف السعر.',q3f:'كم منشأة تدير حساباتها؟',q4:'كم مستنداً في الشهر تقريباً؟ (لكل المنشآت)',h4:'فواتير مشتريات + فواتير مبيعات + إيصالات مصروفات.',q5:'كم حساباً بنكياً؟',h5:'مطابقة البنك مشمولة في السعر.',q6:'ما برنامجك المحاسبي؟',q7:'هل تحتاج خدمات إضافية؟',h7:'يقدّمها محاسبونا بسعر منفصل، ونرسل لك عرضها مكتوباً.',x1:'مسك الدفاتر بالكامل',x2:'الزكاة وضريبة القيمة المضافة','r-h':'سعرك','r-l1':'رسوم التركيب (مرة واحدة)','r-l2':'الاستخدام الشهري (تقريباً)',i1:'تسجيل الفواتير والمصروفات على برنامجك',i2:'مطابقة البنك والتقارير بدون رسوم إضافية',i3:'بإشراف محاسبينا',go:'ابدأ بهذا السعر',wa:'أرسل النتيجة على الواتساب',ok:'وصلت ✓ يتواصل معك فريقنا على الواتساب.',err:'اكتب اسمك ورقم الجوال.',fine:'السعر تقديري بناءً على المعلومات التي أدخلتها، ويصلك السعر النهائي مكتوباً من فريقنا. اشتراك البرنامج المحاسبي نفسه يدفعه العميل لمزوّد البرنامج.',nm:'اسمك',ph:'رقم الجوال (واتساب)',
    many:'لديك أكثر من منشأة أو فروع بسجلات منفصلة؟ يرسل لك فريقنا عرض سعر مكتوباً حسب حجم عملك. اترك اسمك ورقمك بالأسفل.',extra:function(a){return 'و'+a+': بعرض سعر مكتوب من فريقنا.';},
-   minNote:function(m,c){return 'الحد الأدنى للاستخدام '+m+' '+c+' شهرياً';},perDoc:function(n,r,c){return n+' مستند × '+r+' '+c;},offD:function(b,n,p,c){return b+' '+c+' + '+p+' '+c+' × '+n+' منشأة';},backUrl:'/sa'}};
+   minNote:function(m,c){return 'الحد الأدنى للاستخدام '+m+' '+c+' شهرياً';},perDoc:function(n,r,c){return n+' مستند × '+r+' '+c;},offD:function(b,n,p,c){return b+' '+c+' + '+p+' '+c+' × '+n+' منشأة';},coD:function(a,k,h,c){return a+' '+c+' أول منشأة + '+h+' '+c+' × '+k+' منشأة إضافية';},backUrl:'/sa'}};
 var $=function(i){return document.getElementById(i)}, f=function(n){return Math.round(n).toLocaleString('en-US')};
 var qs=new URLSearchParams(location.search); if(qs.get('c')==='sa'){document.querySelector('input[name=c][value=sa]').checked=true;}
 function v(n){var e=document.querySelector('input[name='+n+']:checked');return e?e.value:'';}
 function link(r,n){r.addEventListener('input',function(){n.value=r.value;calc();});n.addEventListener('input',function(){var x=Math.max(0,parseInt(n.value||0,10));if(x<=+r.max)r.value=x;calc();});}
-link($('offR'),$('offN')); link($('docR'),$('docN'));
+link($('offR'),$('offN')); link($('docR'),$('docN')); link($('coR'),$('coN'));
 document.querySelectorAll('#calc input,#calc select').forEach(function(e){e.addEventListener('change',calc);});
 var last={};
 function calc(){
@@ -155,17 +155,17 @@ function calc(){
   Object.keys(tx).forEach(function(k){if(typeof tx[k]==='string'&&$(k)){ if(k==='nm'||k==='ph')$(k).placeholder=tx[k]; else $(k).textContent=tx[k];}});
   $('back').href=tx.backUrl; $('cur1').textContent=p.cur; $('cur2').textContent=p.cur;
   var off=t==='office'; $('box-co').classList.toggle('hide',off); $('box-off').classList.toggle('hide',!off);
-  var many=!off&&v('co')==='many', docs=Math.max(0,parseInt($('docN').value||0,10)), n=Math.max(1,parseInt($('offN').value||1,10));
-  var setup=off?p.offBase+p.offPer*n:p.ownerSetup, raw=docs*p.doc, usage=Math.max(raw,p.min);
+  var many=false, co=Math.max(1,parseInt($('coN').value||1,10)), docs=Math.max(0,parseInt($('docN').value||0,10)), n=Math.max(1,parseInt($('offN').value||1,10));
+  var setup=off?p.offBase+p.offPer*n:p.ownerSetup*(1+0.5*(co-1)), raw=docs*p.doc, usage=Math.max(raw,p.min);
   $('r-calc').classList.toggle('hide',many); $('r-quote').classList.toggle('hide',!many); $('r-quote').textContent=tx.many;
-  $('setup').textContent=f(setup); $('setupD').textContent=off?tx.offD(f(p.offBase),n,f(p.offPer),p.cur):'';
+  $('setup').textContent=f(setup); $('setupD').textContent=off?tx.offD(f(p.offBase),n,f(p.offPer),p.cur):(co>1?tx.coD(f(p.ownerSetup),co-1,f(p.ownerSetup/2),p.cur):'');
   $('usage').textContent=f(usage); $('usageD').textContent=raw<p.min?tx.minNote(f(p.min),p.cur):tx.perDoc(f(docs),p.doc,p.cur);
   var ex=[]; if($('x-books').checked)ex.push(tx.x1); if($('x-tax').checked)ex.push(tx.x2);
   $('r-extra').classList.toggle('hide',!ex.length); if(ex.length)$('r-extra').textContent=tx.extra(ex.join(' و'));
-  var lines=['حاسبة السعر - '+(c==='sa'?'السعودية':'مصر'),(off?'مكتب محاسبة، '+n+' شركة':'صاحب شركة'+(many?'، أكتر من شركة/فروع بسجلات منفصلة':'، شركة واحدة')),'المستندات في الشهر: '+docs,'الحسابات البنكية: '+($('bank').value||0),'البرنامج: '+($('sw').value||'مش محدد')];
+  var lines=['حاسبة السعر - '+(c==='sa'?'السعودية':'مصر'),(off?'مكتب محاسبة، '+n+' شركة':'صاحب شركة، عدد الشركات: '+co),'المستندات في الشهر: '+docs,'الحسابات البنكية: '+($('bank').value||0),'البرنامج: '+($('sw').value||'مش محدد')];
   if(!many)lines.push('التركيب: '+f(setup)+' '+p.curW+'، الاستخدام الشهري تقريباً: '+f(usage)+' '+p.curW);
   if(ex.length)lines.push('خدمات إضافية: '+ex.join('، '));
-  last={c:c,off:off,n:n,docs:docs,lines:lines};
+  last={c:c,off:off,n:n,co:co,docs:docs,lines:lines};
   $('wa').href='https://wa.me/201281730999?text='+encodeURIComponent((c==='sa'?'السلام عليكم، حسبت السعر على موقع باشكاتب:\n':'أهلاً، حسبت السعر على موقع باشكاتب:\n')+lines.slice(1).join('\n'));
 }
 calc();
@@ -175,7 +175,7 @@ $('go').addEventListener('click',function(){
   var b=$('go'); b.disabled=true;
   var SUPA='https://vuqydfqlfnzfwsosbrmo.supabase.co',KEY='sb_publishable_s2UGFZt4qRq1Jgvs86RYFA_N5nxYmz8';
   var note=(last.c==='sa'?'السعودية - ':'')+last.lines.join(' | ');
-  var body={name:nm,company:null,phone:ph,email:null,activity:last.off?'مكتب محاسبة':'صاحب شركة',docs_per_month:last.off?(last.n+' شركة، '+last.docs+' مستند'):String(last.docs),software:$('sw').value||null,note:note,source:'website',utm:{src:qs.get('utm_source'),camp:qs.get('utm_campaign'),med:qs.get('utm_medium'),ref:document.referrer||null,page:'price'}};
+  var body={name:nm,company:null,phone:ph,email:null,activity:last.off?'مكتب محاسبة':'صاحب شركة',docs_per_month:last.off?(last.n+' شركة، '+last.docs+' مستند'):(last.co>1?last.co+' شركات، ':'')+last.docs+' مستند',software:$('sw').value||null,note:note,source:'website',utm:{src:qs.get('utm_source'),camp:qs.get('utm_campaign'),med:qs.get('utm_medium'),ref:document.referrer||null,page:'price'}};
   fetch(SUPA+'/rest/v1/bk_leads',{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY,'Authorization':'Bearer '+KEY,'Prefer':'return=minimal'},body:JSON.stringify(body)})
   .then(function(r){if(!r.ok)throw 0;$('ok').style.display='block';b.style.display='none';})
   .catch(function(){$('err').textContent='حصلت مشكلة. ابعت النتيجة على الواتساب بدلها.';$('err').style.display='block';b.disabled=false;});
