@@ -145,6 +145,7 @@ var T={eg:{h1:'هتدفع كام؟',sub:'جاوب على كام سؤال عن ش
    minNote:function(m,c){return 'الحد الأدنى للاستخدام '+m+' '+c+' شهرياً';},perDoc:function(n,r,c){return n+' مستند × '+r+' '+c;},offD:function(b,n,p,c){return b+' '+c+' + '+p+' '+c+' × '+n+' منشأة';},coD:function(a,k,h,c){return a+' '+c+' أول منشأة + '+h+' '+c+' × '+k+' منشأة إضافية';},backUrl:'/sa'}};
 var $=function(i){return document.getElementById(i)}, f=function(n){return Math.round(n).toLocaleString('en-US')};
 var qs=new URLSearchParams(location.search); if(qs.get('c')==='sa'){document.querySelector('input[name=c][value=sa]').checked=true;}
+if(qs.get('t')==='office'){var _o=document.querySelector('input[name=t][value=office]');if(_o){_o.checked=true;_o.dispatchEvent(new Event('change',{bubbles:true}));}}
 function v(n){var e=document.querySelector('input[name='+n+']:checked');return e?e.value:'';}
 function link(r,n){r.addEventListener('input',function(){n.value=r.value;calc();});n.addEventListener('input',function(){var x=Math.max(0,parseInt(n.value||0,10));if(x<=+r.max)r.value=x;calc();});}
 link($('offR'),$('offN')); link($('docR'),$('docN')); link($('coR'),$('coN'));
