@@ -70,24 +70,26 @@ a{color:inherit}
 .hero-art{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;perspective:900px}
 .hero-art .floor{position:absolute;left:-30%;right:-30%;bottom:-6%;height:62%;background-image:linear-gradient(rgba(0,174,187,.22) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(0,174,187,.22) 1.5px,transparent 1.5px);background-size:70px 70px;transform:rotateX(68deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(0deg,#000 10%,transparent 85%);mask-image:linear-gradient(0deg,#000 10%,transparent 85%);animation:floorMove 6s linear infinite}
 @keyframes floorMove{to{background-position:0 70px}}
-.hero-art svg.tube{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%);mask-image:linear-gradient(90deg,transparent 0,#000 22%);animation:tubeDrift 10s ease-in-out infinite alternate}
-@keyframes tubeDrift{0%{transform:translate(0,0)}100%{transform:translate(-26px,-14px)}}
-.hero-art .ball{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0,#BFF8FB 10%,#2DD6E2 38%,#00AEBB 62%,#00707B 100%);box-shadow:0 30px 40px -14px rgba(10,45,107,.35),inset -10px -14px 24px rgba(0,60,80,.25);animation:ballFloat 7s ease-in-out infinite alternate}
-.hero-art .ball.nv{background:radial-gradient(circle at 32% 28%,#fff 0,#A9C3F5 9%,#2E62C2 36%,#123A80 62%,#061E4A 100%)}
-.hero-art .b1{width:92px;height:92px;top:15%;right:44%;animation-duration:8s}
-.hero-art .b2{width:46px;height:46px;top:58%;right:52%;animation-delay:-2s}
-.hero-art .b3{width:70px;height:70px;top:9%;left:42%;animation-duration:9s;animation-delay:-4s}
-.hero-art .b4{width:30px;height:30px;top:34%;right:4%;animation-duration:6s;animation-delay:-1s}
-.hero-art .b5{width:38px;height:38px;bottom:24%;left:6%;animation-duration:10s;animation-delay:-3s}
-@keyframes ballFloat{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-14px,-34px,0)}}
-.hero-art .ring{position:absolute;top:9%;left:21%;width:120px;height:120px;border-radius:50%;border:20px solid transparent;background:conic-gradient(from 200deg,#00C7D6,#7FF0F7,#1A4CA3,#00AEBB,#00C7D6) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);transform:rotateX(64deg) rotateZ(0);filter:drop-shadow(0 18px 14px rgba(10,45,107,.25));animation:ringSpin 14s linear infinite}
-@keyframes ringSpin{to{transform:rotateX(64deg) rotateZ(360deg)}}
+.hero-art svg.fin{position:absolute;inset:0;width:100%;height:100%;opacity:.55;-webkit-mask-image:radial-gradient(75% 70% at 65% 55%,#000 20%,transparent 78%);mask-image:radial-gradient(75% 70% at 65% 55%,#000 20%,transparent 78%);filter:blur(.4px);animation:finDrift 18s ease-in-out infinite alternate}
+.fin .bars rect{fill:rgba(10,45,107,.05)}
+.fin .cand line{stroke:rgba(10,45,107,.13);stroke-width:1.5}.fin .cand .up rect{fill:rgba(0,174,187,.16)}.fin .cand .dn rect{fill:rgba(10,45,107,.10)}
+.fin .ln{fill:none;stroke:rgba(0,174,187,.38);stroke-width:2.2;stroke-linejoin:round;stroke-dasharray:2200;stroke-dashoffset:2200;animation:lnDraw 7s ease-out .4s forwards,lnPulse 6s ease-in-out 7.5s infinite}
+.fin .ln2{stroke:rgba(10,45,107,.12);stroke-width:1.4;stroke-dasharray:6 8;stroke-dashoffset:0;animation:none}
+.fin .area{opacity:0;animation:fadeIn 3s ease 3s forwards}
+.fin .ledger line{stroke:rgba(10,45,107,.06);stroke-width:1;stroke-dasharray:3 6}
+@keyframes lnDraw{to{stroke-dashoffset:0}}
+@keyframes lnPulse{0%,100%{stroke:rgba(0,174,187,.38)}50%{stroke:rgba(0,174,187,.6)}}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes finDrift{0%{transform:translateX(0)}100%{transform:translateX(-30px)}}
+.hero-art .fnum span{position:absolute;font-weight:700;font-size:clamp(15px,1.4vw,22px);color:rgba(10,45,107,.075);white-space:nowrap;direction:rtl;animation:numFloat 11s ease-in-out infinite alternate}
+.hero-art .fnum span:nth-child(odd){color:rgba(0,174,187,.12);font-size:clamp(18px,1.8vw,28px)}
+@keyframes numFloat{0%{transform:translateY(0)}100%{transform:translateY(-26px)}}
 .hero-wave{position:absolute;left:0;right:0;bottom:-1px;height:110px;pointer-events:none;z-index:1;overflow:hidden}
 .hero-wave .wv{position:absolute;bottom:0;left:0;width:200%;height:100%;animation:wave 18s linear infinite}
 .hero-wave .wv.w2{animation-duration:26s;animation-direction:reverse}
 .hero-wave .wv.w3{animation-duration:34s}
 @keyframes wave{to{transform:translateX(-50%)}}
-@media (max-width:900px){.hero.lite{padding-bottom:100px}.hero-wave{height:72px}.hero-art svg.tube{display:none}.hero-art .b1{width:50px;height:50px;top:30%;right:auto;left:5%}.hero-art .b3,.hero-art .ring,.hero-art .b4{display:none}}
+@media (max-width:900px){.hero.lite{padding-bottom:100px}.hero-wave{height:72px}.hero-art svg.fin{opacity:.4}.hero-art .fnum span:nth-child(n+6){display:none}}
 @media (prefers-reduced-motion:reduce){.hero-art *,.hero-wave .wv{animation:none!important}}
 .grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(800px 500px at 70% 40%,#000,transparent);mask-image:radial-gradient(800px 500px at 70% 40%,#000,transparent);pointer-events:none}
 .hero-in{position:relative;display:grid;grid-template-columns:1.08fr 1fr;gap:56px;align-items:center;padding:56px var(--pad) 0}
@@ -547,20 +549,16 @@ html,body{overflow-x:clip}
   <div class="grid-bg"></div>
   <div class="hero-art" aria-hidden="true">
     <div class="floor"></div>
-    <svg class="tube" viewBox="0 0 1440 1000" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8AF3F9"/><stop offset=".45" stop-color="#00C7D6"/><stop offset="1" stop-color="#00808C"/></linearGradient>
-        <linearGradient id="tg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6E96E0"/><stop offset=".5" stop-color="#1A4CA3"/><stop offset="1" stop-color="#0A2D6B"/></linearGradient>
-        <filter id="tsh" x="-10%" y="-20%" width="120%" height="160%"><feDropShadow dx="0" dy="22" stdDeviation="16" flood-color="#0A2D6B" flood-opacity=".2"/></filter>
-      </defs>
-      <g filter="url(#tsh)">
-        <path d="M-80 990 C 320 940, 580 1030, 880 985 S 1368 965, 1436 680 S 1462 260, 1548 110" stroke="url(#tg2)" stroke-width="30" fill="none" stroke-linecap="round"/>
-        <path d="M-80 990 C 320 940, 580 1030, 880 985 S 1368 965, 1436 680 S 1462 260, 1548 110" stroke="rgba(255,255,255,.35)" stroke-width="5" fill="none" stroke-linecap="round" transform="translate(-3,-8)"/>
-        <path d="M-80 945 C 300 895, 560 985, 860 940 S 1340 925, 1402 640 S 1422 220, 1510 60" stroke="url(#tg)" stroke-width="44" fill="none" stroke-linecap="round"/>
-        <path d="M-80 945 C 300 895, 560 985, 860 940 S 1340 925, 1402 640 S 1422 220, 1510 60" stroke="rgba(255,255,255,.6)" stroke-width="8" fill="none" stroke-linecap="round" transform="translate(-4,-12)"/>
-      </g>
+    <svg class="fin" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice">
+      <defs><linearGradient id="fa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00C7D6" stop-opacity=".22"/><stop offset="1" stop-color="#00C7D6" stop-opacity="0"/></linearGradient></defs>
+      <g class="bars"><rect x="60" y="630" width="34" height="90" rx="6"/><rect x="152" y="600" width="34" height="120" rx="6"/><rect x="244" y="615" width="34" height="105" rx="6"/><rect x="336" y="570" width="34" height="150" rx="6"/><rect x="428" y="580" width="34" height="140" rx="6"/><rect x="520" y="535" width="34" height="185" rx="6"/><rect x="612" y="550" width="34" height="170" rx="6"/><rect x="704" y="505" width="34" height="215" rx="6"/><rect x="796" y="515" width="34" height="205" rx="6"/><rect x="888" y="470" width="34" height="250" rx="6"/><rect x="980" y="480" width="34" height="240" rx="6"/><rect x="1072" y="435" width="34" height="285" rx="6"/><rect x="1164" y="445" width="34" height="275" rx="6"/><rect x="1256" y="400" width="34" height="320" rx="6"/><rect x="1348" y="410" width="34" height="310" rx="6"/></g>
+      <g class="cand"><g class="up"><line x1="47" y1="350" x2="47" y2="436"/><rect x="40" y="380" width="14" height="45" rx="2"/></g><g class="up"><line x1="135" y1="214" x2="135" y2="296"/><rect x="128" y="242" width="14" height="43" rx="2"/></g><g class="up"><line x1="223" y1="461" x2="223" y2="518"/><rect x="216" y="473" width="14" height="22" rx="2"/></g><g class="up"><line x1="311" y1="391" x2="311" y2="465"/><rect x="304" y="403" width="14" height="35" rx="2"/></g><g class="up"><line x1="399" y1="360" x2="399" y2="446"/><rect x="392" y="373" width="14" height="56" rx="2"/></g><g class="dn"><line x1="487" y1="214" x2="487" y2="265"/><rect x="480" y="231" width="14" height="23" rx="2"/></g><g class="dn"><line x1="575" y1="242" x2="575" y2="329"/><rect x="568" y="256" width="14" height="46" rx="2"/></g><g class="dn"><line x1="663" y1="221" x2="663" y2="304"/><rect x="656" y="236" width="14" height="55" rx="2"/></g><g class="dn"><line x1="751" y1="233" x2="751" y2="298"/><rect x="744" y="260" width="14" height="26" rx="2"/></g><g class="up"><line x1="839" y1="104" x2="839" y2="205"/><rect x="832" y="131" width="14" height="51" rx="2"/></g><g class="dn"><line x1="927" y1="276" x2="927" y2="378"/><rect x="920" y="300" width="14" height="57" rx="2"/></g><g class="up"><line x1="1015" y1="233" x2="1015" y2="293"/><rect x="1008" y="250" width="14" height="31" rx="2"/></g><g class="dn"><line x1="1103" y1="245" x2="1103" y2="329"/><rect x="1096" y="269" width="14" height="41" rx="2"/></g><g class="up"><line x1="1191" y1="66" x2="1191" y2="156"/><rect x="1184" y="89" width="14" height="52" rx="2"/></g><g class="up"><line x1="1279" y1="193" x2="1279" y2="278"/><rect x="1272" y="216" width="14" height="51" rx="2"/></g><g class="dn"><line x1="1367" y1="98" x2="1367" y2="189"/><rect x="1360" y="119" width="14" height="41" rx="2"/></g></g>
+      <path class="area" d="M0 560 L90 540 L170 555 L250 500 L330 515 L410 450 L490 470 L570 400 L650 420 L730 350 L810 370 L890 300 L970 310 L1050 240 L1130 255 L1210 190 L1290 200 L1380 140 L1440 150 L1440 760 L0 760 Z" fill="url(#fa)"/>
+      <path class="ln" d="M0 560 L90 540 L170 555 L250 500 L330 515 L410 450 L490 470 L570 400 L650 420 L730 350 L810 370 L890 300 L970 310 L1050 240 L1130 255 L1210 190 L1290 200 L1380 140 L1440 150"/>
+      <path class="ln ln2" d="M0 560 L90 540 L170 555 L250 500 L330 515 L410 450 L490 470 L570 400 L650 420 L730 350 L810 370 L890 300 L970 310 L1050 240 L1130 255 L1210 190 L1290 200 L1380 140 L1440 150" transform="translate(0,70)"/>
+      <g class="ledger"><line x1="0" y1="610" x2="1440" y2="610"/><line x1="0" y1="650" x2="1440" y2="650"/><line x1="0" y1="690" x2="1440" y2="690"/></g>
     </svg>
-    <span class="ball b1"></span><span class="ball b2"></span><span class="ball b3 nv"></span><span class="ball b4"></span><span class="ball b5 nv"></span>
+    <div class="fnum"><span style="right:9%;top:62%;animation-delay:0s">+12.4%</span><span style="right:24%;top:12%;animation-delay:-3s">4,200 ج</span><span style="right:44%;top:70%;animation-delay:-6s">ضريبة 14%</span><span style="right:70%;top:24%;animation-delay:-2s">63,200</span><span style="right:82%;top:58%;animation-delay:-8s">صافي ↑</span><span style="right:58%;top:44%;animation-delay:-5s">1,250</span><span style="right:33%;top:36%;animation-delay:-4s">مدين | دائن</span><span style="right:88%;top:14%;animation-delay:-7s">%</span><span style="right:14%;top:84%;animation-delay:-1s">ج.م</span><span style="right:64%;top:80%;animation-delay:-9s">✓ متطابق</span></div>
   </div>
   <div class="hero-in in">
     <div>
