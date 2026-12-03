@@ -474,7 +474,7 @@ function reqSheet(c,type,done){modal((sh,close)=>{
 
 /* ---------- الإقرارات الشهرية (القيمة المضافة + كسب العمل) ---------- */
 const FKIND={vat:'القيمة المضافة',salary:'كسب العمل'};
-const FSTAT={awaiting_payment:'مستني الدفع',proof_sent:'الدفع بيتراجع',processing:'بنجهّز الملفات',review:'المحاسب بيراجع',ready:'جاهز',returned:'محتاج منك حاجة'};
+const FSTAT={awaiting_payment:'مستني الدفع',proof_sent:'الدفع بيتراجع',processing:'بنجهّز ونراجع الملفات',review:'بيتراجع',ready:'جاهز',returned:'محتاج منك بيانات'};
 const FPILL={ready:'ok',returned:'bad',awaiting_payment:'warn'};
 const tierTxt=(t,unit,cur)=>t.map(([mx,a],i)=>h('div',{class:'sm'},'لحد ',num(mx),' ',unit,': ',money(a,cur))).concat(t.length?[h('div',{class:'sm muted'},'أكتر من ',num(t[t.length-1][0]),' ',unit,': بعرض سعر')]:[]);
 async function fileUrlOpen(cid,id,path){try{const {url}=await fapi('f_file_url',{client_id:cid,id,path});window.open(url,'_blank','noopener')}catch(e){toast(e.message,true)}}
@@ -485,12 +485,12 @@ async function filingsApp(c,seq){
   let r;try{r=await fapi('f_home',{client_id:c.id})}catch(e){main.replaceChildren(h('div',{class:'empty'},e.message,h('br'),h('button',{class:'btn mt',onclick:render},'جرّب تاني')));return}
   if(seq!==renderSeq)return;
   const cl=r.client,P=r.prices,k=[];
-  k.push(h('div',{class:'card'},h('h3',null,'إقرارات المنظومة من غير ما تدخّل حاجة بإيدك'),h('p',{class:'sm mb0'},'ارفع فواتير الشهر أو كشف المرتبات، وادفع، ونزّل ملفات الرفع على منظومة الضرايب جاهزة (Excel وCSV) ومعاها ملف مراجعة. كل ملف بيتراجع من محاسبينا قبل ما يوصلك.')));
+  k.push(h('div',{class:'card'},h('h3',null,'إقرارات المنظومة من غير ما تدخّل حاجة بإيدك'),h('p',{class:'sm mb0'},'ارفع كشف المرتبات، ونزّل ملفات الرفع على منظومة الضرايب جاهزة (CSV وExcel) ومعاها ملف مراجعة. السيستم بيراجع كل ملف ٥ مرات قبل ما يسلّمه، ولو فيه بيانات ناقصة بيقولك بالظبط إيه.'),r.free_available?h('div',{class:'note ok',style:'margin:10px 0 0'},'أول طلب ليك مجاناً — جرّب الخدمة من غير ما تدفع.'):null));
   // بيانات الشركة
   {let act=cl.activity;const ch=h('div',{class:'chips'});const dr=()=>ch.replaceChildren(...[['goods','سلع'],['services','خدمات']].map(([v,t])=>h('button',{type:'button',class:'chip'+(act===v?' on':''),'aria-pressed':act===v,onclick:()=>{act=v;dr()}},t)));dr();
     const reg=inp({class:'ltr',inputmode:'numeric',value:cl.tax_reg,placeholder:'9 أرقام'}),ln=inp({value:cl.legal_name,placeholder:'زي ما هو مسجّل في الضرايب'});
     const b=h('button',{class:'btn sm mt'},'احفظ');b.onclick=()=>run(b,async()=>{await fapi('f_profile_save',{client_id:c.id,activity:act,tax_reg:reg.value,legal_name:ln.value});toast('اتحفظ');render()});
-    k.push(h('div',{class:'card'},h('details',{open:!cl.activity},h('summary',null,'بيانات الشركة',cl.activity?h('span',{class:'sm muted'},' · ',cl.activity==='goods'?'سلع':'خدمات'):h('span',{class:'pill warn',style:'margin-inline-start:6px'},'كمّلها')),
+    k.push(h('div',{class:'card'},h('details',null,h('summary',null,'بيانات الشركة',cl.activity?h('span',{class:'sm muted'},' · ',cl.activity==='goods'?'سلع':'خدمات'):null),
       h('label',null,'نشاط الشركة المسجّل في الضرايب',h('i',null,' *')),ch,h('p',{class:'sm muted'},'بيحدد نوع البيان في إقرار المبيعات (سلع 3 / خدمات 4) لأنه مربوط بنسبة الخصم والإضافة.'),...field('رقم التسجيل الضريبي',reg),...field('الاسم القانوني',ln),b)))}
   // بيانات الموظفين
   {const fi=h('input',{type:'file',accept:'.xlsx,.xls',hidden:true});const ub=h('button',{class:'btn sm'},cl.employees?'حدّث بيانات الموظفين':'ارفع بيانات الموظفين');ub.onclick=()=>fi.click();
@@ -507,8 +507,17 @@ async function filingsApp(c,seq){
   main.replaceChildren(...k)}
 function filingRow(c,j,P){
   const kids=[h('div',{class:'row sp'},h('b',null,FKIND[j.kind],' · ',perName(j.period)),h('span',{class:'pill '+(FPILL[j.status]||'')},FSTAT[j.status]))];
-  kids.push(h('div',{class:'sm muted'},j.units!=null?[num(j.units),j.kind==='salary'?' موظف':' فاتورة',' · ']:'',j.price!=null?money(j.price,j.currency):'السعر بيتحدد وهنبلغك',' · ',dtt(j.created_at)));
-  if(j.staff_note&&j.status==='returned')kids.push(h('div',{class:'note bad'},j.staff_note));
+  kids.push(h('div',{class:'sm muted'},j.units!=null?[num(j.units),j.kind==='salary'?' موظف':' فاتورة',' · ']:'',j.output&&j.output.free?'مجاناً (أول طلب)':j.price!=null?money(j.price,j.currency):'السعر بيتحدد وهنبلغك',' · ',dtt(j.created_at)));
+  if(j.status==='returned'){const o=j.output||{},iss=o.issues||[];
+    if(j.staff_note)kids.push(h('div',{class:'note bad'},j.staff_note));
+    if(iss.length){const by={};iss.forEach(x=>{(by[x.employee||'الكشف']=by[x.employee||'الكشف']||[]).push(x.msg)});
+      kids.push(h('details',{open:Object.keys(by).length<=6},h('summary',null,'المطلوب بالظبط (',num(Object.keys(by).length),')'),Object.entries(by).map(([w,ms])=>h('div',{class:'item sm'},h('b',null,w),h('div',null,ms.join(' · '))))))}
+    const fi=h('input',{type:'file',accept:'.xlsx,.xls',hidden:true}),fi2=h('input',{type:'file',accept:'.xlsx,.xls',hidden:true});
+    const ub=h('button',{class:'btn sm'},'ارفع البيانات بعد ما تكمّلها');ub.onclick=()=>fi.click();
+    fi.onchange=()=>run(ub,async()=>{if(!fi.files[0])return;ub.textContent='بيراجع...';try{const path=await upload(c.id,fi.files[0]);await fapi('f_master_upload',{client_id:c.id,path});const x=await fapi('f_job_retry',{client_id:c.id,id:j.id});toast(x.status==='ready'?'الملفات جاهزة':'لسه فيه بيانات ناقصة')}finally{ub.textContent='ارفع البيانات بعد ما تكمّلها'}render()});
+    const ub2=h('button',{class:'btn ghost sm'},'ارفع كشف مصحّح');ub2.onclick=()=>fi2.click();
+    fi2.onchange=()=>run(ub2,async()=>{if(!fi2.files[0])return;const path=await upload(c.id,fi2.files[0]);const x=await fapi('f_job_retry',{client_id:c.id,id:j.id,path});toast(x.status==='ready'?'الملفات جاهزة':'لسه فيه حاجة ناقصة');render()});
+    kids.push(h('div',{class:'row wrap mt'},o.missing&&o.missing.length?h('button',{class:'btn ghost sm',onclick:e=>run(e.currentTarget,async()=>{const {url}=await fapi('f_missing_template',{client_id:c.id,id:j.id});window.open(url,'_blank','noopener')})},'نزّل شيت البيانات الناقصة'):null,fi,ub,fi2,ub2,h('button',{class:'btn ghost sm',onclick:e=>run(e.currentTarget,async()=>{const x=await fapi('f_job_retry',{client_id:c.id,id:j.id});toast(x.status==='ready'?'الملفات جاهزة':'لسه فيه بيانات ناقصة');render()})},'راجع تاني')))}
   if(j.status==='awaiting_payment'&&j.price!=null){
     const fi=h('input',{type:'file',accept:'image/*,application/pdf',hidden:true});const ub=h('button',{class:'btn sm'},'ارفع إثبات الدفع');ub.onclick=()=>fi.click();
     fi.onchange=()=>run(ub,async()=>{if(!fi.files[0])return;const path=await upload(c.id,fi.files[0]);await fapi('f_job_proof',{client_id:c.id,id:j.id,path});toast('الإثبات وصل، هنبدأ أول ما نأكده');render()});
@@ -520,21 +529,21 @@ function filingRow(c,j,P){
     if(j.staff_note)kids.push(h('div',{class:'note'},j.staff_note))}
   return h('div',{class:'item'},...kids)}
 function newFiling(c,cl,P,done){modal((sh,close)=>{
-  let kind='salary';const ch=h('div',{class:'chips'});const body=h('div');
+  let kind='salary';const ch=h('div',{class:'chips'});const body=h('div');const bm=sel([['','اختار'],['monthly','شهرية (مع المرتب كل شهر)'],['q','بتتصرف كل ٣ شهور'],['h','بتتصرف كل ٦ شهور'],['y','بتتصرف مرة في السنة']],'',{'aria-label':'الحوافز بتتصرف إزاي'});
   const d=new Date();d.setMonth(d.getMonth()-1);const per=inp({type:'month',value:d.toISOString().slice(0,7)});
   const blk=inp({placeholder:'اختياري'}),nt=h('textarea',{placeholder:'أي ملاحظة للمحاسب (اختياري)','aria-label':'ملاحظة'});
   const acc=h('input',{type:'checkbox',id:'facc'});let fp;
-  const draw=()=>{ch.replaceChildren(...[['salary','كسب العمل'],['vat','القيمة المضافة']].map(([v,t])=>h('button',{type:'button',class:'chip'+(kind===v?' on':''),'aria-pressed':kind===v,onclick:()=>{kind=v;draw()}},t)));
+  const draw=()=>{ch.replaceChildren(h('button',{type:'button',class:'chip on','aria-pressed':true},'كسب العمل'),h('button',{type:'button',class:'chip',disabled:true,style:'opacity:.55'},'القيمة المضافة (قريباً)'));
     fp=filePicker(kind==='salary'?{max:1,accept:'.xlsx,.xls',noCam:true}:{max:200,accept:'application/pdf,.xlsx,.xls,.csv',noCam:true});
-    body.replaceChildren(...[...(kind==='salary'?[h('label',null,'كشف المرتبات (Excel)',h('i',null,' *')),h('p',{class:'sm muted',style:'margin:0 0 6px'},'زي ما هو عندكم: الاسم والراتب والحوافز والسلف لو فيه. لو فيه حوافز ربع أو نص سنوية أو سنوية خلّي عنوان عمودها يقول كده.'),fp.el,...field('لو الكشف فيه أكتر من شركة: اسم الشركة زي ما هو مكتوب فوق جدولها',blk)]
+    body.replaceChildren(...[...(kind==='salary'?[h('label',null,'كشف المرتبات (Excel)',h('i',null,' *')),h('p',{class:'sm muted',style:'margin:0 0 6px'},'زي ما هو عندكم: الاسم والراتب والحوافز والسلف لو فيه. لو فيه حوافز ربع أو نص سنوية أو سنوية خلّي عنوان عمودها يقول كده.'),fp.el,...field('لو في الكشف حوافز أو مكافآت، بتتصرف إزاي؟',bm),h('p',{class:'sm muted',style:'margin:4px 0 0'},'مهمة: الحوافز الشهرية المنظومة بتحسبها على السنة كلها، واللي بتتصرف مرة واحدة ليها عمود تاني.'),...field('لو الكشف فيه أكتر من شركة: اسم الشركة زي ما هو مكتوب فوق جدولها',blk)]
       :[h('label',null,'فواتير الشهر (مبيعات ومشتريات)',h('i',null,' *')),h('p',{class:'sm muted',style:'margin:0 0 6px'},'ملفات الفواتير الإلكترونية PDF زي ما بتنزل من المنظومة، فاتورة في كل ملف.'),fp.el,!cl.activity?h('div',{class:'note warn'},'حدّد نشاط الشركة (سلع ولا خدمات) في «بيانات الشركة» الأول.'):null]),
       ...field('الشهر',per),h('label',null,'ملاحظة'),nt,!cl.terms?h('label',{style:'display:flex;gap:8px;align-items:center;font-weight:400'},acc,h('span',null,'موافق على ',h('a',{href:'/terms.html',target:'_blank',rel:'noopener'},'شروط الخدمة'))):null].filter(Boolean))};
   draw();
   const b=h('button',{class:'btn block',style:'margin-top:16px'},'ابعت واعرف السعر');
   b.onclick=()=>run(b,async()=>{if(!fp.files.length)throw new Error('ارفع الملفات');if(!cl.terms&&!acc.checked)throw new Error('لازم توافق على شروط الخدمة');
-    b.textContent='بيرفع...';let x;try{const paths=[];for(const f of fp.files)paths.push(await upload(c.id,f));
-      x=await fapi('f_job_create',{client_id:c.id,kind,period:per.value,paths,block:blk.value,note:nt.value,accept:acc.checked||cl.terms})}finally{b.textContent='ابعت واعرف السعر'}
-    close();toast(x.price!=null?('الطلب وصل · '+fmt(x.price)+' '+(x.currency==='EGP'?'ج':x.currency)):'الطلب وصل، هنبلغك بالسعر');done()});
+    b.textContent='بيرفع ويراجع...';let x;try{const paths=[];for(const f of fp.files)paths.push(await upload(c.id,f));
+      x=await fapi('f_job_create',{client_id:c.id,kind,period:per.value,paths,block:blk.value,bonus_mode:bm.value||null,note:nt.value,accept:acc.checked||cl.terms})}finally{b.textContent='ابعت واعرف السعر'}
+    close();toast(x.status==='ready'?'الملفات جاهزة للتنزيل':x.status==='returned'?'محتاجين منك تكمّل بيانات، شوف الطلب':x.price!=null?('الطلب وصل · '+fmt(x.price)+' '+(x.currency==='EGP'?'ج':x.currency)):'الطلب وصل، هنبلغك بالسعر');done()});
   sh.append(h('h3',{class:'h',style:'font-size:20px;margin:4px 0 12px'},'طلب إقرار جديد'),h('label',{style:'margin-top:0'},'نوع الإقرار'),ch,body,b)})}
 async function staffFilings(main,admin,refresh,seq){
   main.replaceChildren(loading());
