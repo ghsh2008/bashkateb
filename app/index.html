@@ -186,7 +186,9 @@ function filePicker(o){ // returns {el, files[]}
   const st={files:[]};const thumbs=h('div',{class:'thumbs'});
   const draw=()=>{thumbs.replaceChildren(...st.files.map((f,i)=>{const t=h('div',{class:'thumb'},f.type.startsWith('image/')?null:(f.name.split('.').pop()||'ملف').toUpperCase(),h('button',{type:'button','aria-label':'شيل الملف',onclick:()=>{st.files.splice(i,1);draw()}},'×'));
     if(f.type.startsWith('image/'))t.style.backgroundImage='url('+URL.createObjectURL(f)+')';return t}))};
-  const add=(list)=>{for(const f of list){if(st.files.length<(o.max||20))st.files.push(f)}draw();o.onchange&&o.onchange()};
+  const add=(list)=>{const mx=o.max||20,big=[];let over=0;for(const f of list){if(f.size>20971520){big.push(f.name);continue}if(st.files.length<mx)st.files.push(f);else over++}draw();o.onchange&&o.onchange();
+    if(big.length)toast('الملف أكبر من 20 ميجا ومش هيترفع: '+big.slice(0,3).join('، ')+(big.length>3?' و'+(big.length-3)+' كمان':''),true);
+    else if(over)toast('الحد '+mx+' ملف في الطلب الواحد، و'+over+' ملف ما اتضافوش. لو عندك أكتر من كده في الشهر كلّمنا.',true)};
   const cam=h('input',{type:'file',accept:'image/*',capture:'environment',hidden:true,onchange:e=>{add(e.target.files);e.target.value=''}});
   const pick=h('input',{type:'file',accept:o.accept||'image/*,application/pdf,.xlsx,.xls,.csv',multiple:(o.max||20)>1,hidden:true,onchange:e=>{add(e.target.files);e.target.value=''}});
   st.el=h('div',null,cam,pick,h('div',{class:'row'},o.noCam?null:h('button',{type:'button',class:'btn tq grow',onclick:()=>cam.click()},'صوّر'),h('button',{type:'button',class:(o.noCam?'btn tq':'btn ghost')+' grow',onclick:()=>pick.click()},o.noCam?'اختار الملف':'اختار ملف')),thumbs);
@@ -550,14 +552,15 @@ function newFiling(c,cl,P,done){modal((sh,close)=>{
   const blk=inp({placeholder:'اختياري'}),nt=h('textarea',{placeholder:'أي ملاحظة للمحاسب (اختياري)','aria-label':'ملاحظة'});
   const acc=h('input',{type:'checkbox',id:'facc'});let fp;
   const draw=()=>{ch.replaceChildren(...[['vat','القيمة المضافة'],['salary','كسب العمل']].map(([v,t])=>h('button',{type:'button',class:'chip'+(kind===v?' on':''),'aria-pressed':kind===v,onclick:()=>{kind=v;draw()}},t)));
-    fp=filePicker(kind==='salary'?{max:1,accept:'.xlsx,.xls',noCam:true}:{max:200,accept:'application/pdf,.pdf',noCam:true});
+    fp=filePicker(kind==='salary'?{max:1,accept:'.xlsx,.xls',noCam:true}:{max:1000,accept:'application/pdf,.pdf',noCam:true});
     body.replaceChildren(...[...(kind==='salary'?[h('label',null,'كشف المرتبات (Excel)',h('i',null,' *')),h('p',{class:'sm muted',style:'margin:0 0 6px'},'زي ما هو عندكم: الاسم والراتب والحوافز والسلف لو فيه. لو فيه حوافز ربع أو نص سنوية أو سنوية خلّي عنوان عمودها يقول كده.'),fp.el,...field('لو في الكشف حوافز أو مكافآت، بتتصرف إزاي؟',bm),h('p',{class:'sm muted',style:'margin:4px 0 0'},'مهمة: الحوافز الشهرية المنظومة بتحسبها على السنة كلها، واللي بتتصرف مرة واحدة ليها عمود تاني.'),...field('لو الكشف فيه أكتر من شركة: اسم الشركة زي ما هو مكتوب فوق جدولها',blk)]
       :[h('label',null,'فواتير الشهر (مبيعات ومشتريات)',h('i',null,' *')),h('p',{class:'sm muted',style:'margin:0 0 6px'},'ملفات الفواتير الإلكترونية PDF زي ما بتنزل من المنظومة، فاتورة في كل ملف.'),fp.el,!cl.activity||!/^\d{9}$/.test(cl.tax_reg||'')?h('div',{class:'note warn'},'كمّل «بيانات الشركة» الأول: النشاط (سلع ولا خدمات) ورقم التسجيل الضريبي.'):null]),
       ...field('الشهر',per),h('label',null,'ملاحظة'),nt,!cl.terms?h('label',{style:'display:flex;gap:8px;align-items:center;font-weight:400'},acc,h('span',null,'موافق على ',h('a',{href:'/terms.html',target:'_blank',rel:'noopener'},'شروط الخدمة'))):null].filter(Boolean))};
   draw();
   const b=h('button',{class:'btn block',style:'margin-top:16px'},'ابعت واعرف السعر');
   b.onclick=()=>run(b,async()=>{if(!fp.files.length)throw new Error('ارفع الملفات');if(kind==='vat'&&(!cl.activity||!/^\d{9}$/.test(cl.tax_reg||'')))throw new Error('كمّل «بيانات الشركة» الأول');if(kind==='vat'&&[...fp.files].some(f=>!/\.pdf$/i.test(f.name)))throw new Error('الفواتير لازم PDF');if(!cl.terms&&!acc.checked)throw new Error('لازم توافق على شروط الخدمة');
-    b.textContent='بيرفع ويراجع...';let x;try{const paths=[];for(const f of fp.files)paths.push(await upload(c.id,f));
+    b.textContent='بيرفع ويراجع...';let x;try{const fl=[...fp.files],paths=new Array(fl.length);let nx=0,dn=0;
+      await Promise.all(Array.from({length:Math.min(6,fl.length)},async()=>{while(nx<fl.length){const i=nx++;paths[i]=await upload(c.id,fl[i]);dn++;if(fl.length>1)b.textContent='بيرفع '+dn+' من '+fl.length+'...'}}));
       x=await fapi('f_job_create',{client_id:c.id,kind,period:per.value,paths,block:kind==='salary'?blk.value:'',bonus_mode:kind==='salary'?bm.value||null:null,note:nt.value,accept:acc.checked||cl.terms});
       if(x.status==='parsing')x=await vatLoop(c.id,x.id,(d,t)=>{b.textContent='بيقرا الفواتير '+d+' من '+t+'...'})}finally{b.textContent='ابعت واعرف السعر'}
     close();toast(x.status==='ready'?'الملفات جاهزة للتنزيل':x.status==='returned'?'محتاجين منك تكمّل بيانات، شوف الطلب':x.price!=null?('الطلب وصل · '+fmt(x.price)+' '+((x.currency||'EGP')==='EGP'?'ج':x.currency)):'الطلب وصل، هنبلغك بالسعر');done()});
