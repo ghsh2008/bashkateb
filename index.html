@@ -539,6 +539,7 @@ html,body{overflow-x:clip}
   .links{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px 4px;border-radius:20px;background:rgba(255,255,255,.96);border:1px solid rgba(10,45,107,.10);box-shadow:0 14px 34px rgba(10,45,107,.22)}
   .hero{margin-top:-80px;padding-top:80px}
 }
+.plan .pnum{font-size:1.6em;color:var(--navy)}.plan.hot .pnum{color:#fff}
 </style>
 </head>
 <body id="top">
@@ -576,7 +577,7 @@ html,body{overflow-x:clip}
       <h1 class="h rv d1"><span data-sw="h1">محاسبك الذكي</span><br><span data-sw="h2" style="font-size:.42em;font-weight:600">بإشراف نخبة من محاسبينا</span></h1>
       <p class="sub rv d2" data-sw="sub">ابعت فواتيرك ومصاريفك وكشف البنك من الواتساب أو جوجل درايف أو تطبيقنا، ونظامنا يستلمها ويسجّلها على برنامجك المحاسبي أول بأول. اللي واضح بيتسجّل لوحده، واللي مش واضح بيسألك عليه. وكل شغله تحت إشراف نخبة من محاسبينا.</p>
       <div class="ctas rv d3"><a class="btn btn-tq" data-cta href="/price">هتدفع كام؟ ←</a><a class="btn btn-ghost" href="#how">إزاي بيشتغل</a></div>
-      <div class="notes rv d3"><span data-sw="n1">بيسجّل على برنامجك إنت</span><span>رسوم تركيب مرة واحدة</span><span>مش بنطلب أي باسوورد</span></div>
+      <div class="notes rv d3"><span data-sw="n1">بيسجّل على برنامجك إنت</span><span>اشتراك شهري من غير رسوم تجهيز</span><span>مش بنطلب أي باسوورد</span></div>
     </div>
 
     <div class="vis" aria-hidden="true">
@@ -806,20 +807,20 @@ html,body{overflow-x:clip}
 
 <section class="pricing" id="pricing"><div class="sec in">
   <div class="sec-h rv">
-    <div><span class="eyebrow"><i></i>الأسعار</span><h2 class="h">سعرك على قد استخدامك.</h2></div>
-    <p>مفيش اشتراك ثابت. بتدفع مرة واحدة على التركيب، وبعدها على قد مستنداتك. اعرف هتدفع كام في دقيقة.</p>
+    <div><span class="eyebrow"><i></i>الأسعار</span><h2 class="h">اشتراك شهري على قد مستنداتك.</h2></div>
+    <p>من غير رسوم تجهيز. نظامنا بيسجّل فواتيرك ومصروفاتك وكشف البنك على برنامجك، وإنت بترد على أسئلته من الموبايل.</p>
   </div>
   <div class="plans">
-    <div class="plan rv"><h4>التركيب</h4><div class="cap">مرة واحدة بس</div>
-      <ul><li>ربط برنامجك المحاسبي</li><li>تجهيز الواتساب وفولدر الدرايف والتطبيق</li><li>إعداد حساباتك وطريقة تسجيلها</li></ul><a class="btn btn-navy" href="/price">هتدفع كام؟</a></div>
-    <div class="plan hot rv d1"><h4>الاستخدام</h4><div class="cap">على قد عدد مستنداتك</div>
-      <ul><li>استلام وتسجيل الفواتير والمصاريف</li><li>فواتير المبيعات</li><li>كشف البنك ومطابقته</li><li>إشراف محاسبينا</li></ul><a class="btn btn-tq" href="/price">هتدفع كام؟</a></div>
-    <div class="plan rv d2"><h4>خدمات إضافية</h4><div class="cap">لو محتاجها، وبسعر منفصل</div>
-      <ul><li>مسك الدفاتر بالكامل</li><li>الإقرارات الضريبية</li><li>ترتيب الدفاتر القديمة</li><li>ملف للبنك</li></ul><button class="btn btn-navy" data-open data-plan="خدمات إضافية" data-title="اطلب عرض سعر" data-sub="قول لنا محتاج إيه، وهنبعتلك العرض مكتوب على واتساب.">اطلب عرض سعر</button></div>
+    <div class="plan rv"><h4>بداية</h4><div class="cap"><b class="pnum">750</b> جنيه في الشهر · لحد 100 مستند</div>
+      <ul><li>فواتير الشراء والبيع والمصروفات</li><li>كشف البنك ومطابقته</li><li>الواتساب والتطبيق وجوجل درايف</li><li>التقارير في أي وقت</li></ul><a class="btn btn-navy" href="/app/?plan=eg100">اشترك</a></div>
+    <div class="plan hot rv d1"><h4>نمو</h4><div class="cap"><b class="pnum">1,500</b> جنيه في الشهر · لحد 300 مستند</div>
+      <ul><li>كل اللي في «بداية»</li><li>أكتر من حساب بنكي</li><li>أكتر من فرع على نفس السجل</li><li>المستند الزيادة بـ 4 جنيه</li></ul><a class="btn btn-tq" href="/app/?plan=eg300">اشترك</a></div>
+    <div class="plan rv d2"><h4>شركات</h4><div class="cap"><b class="pnum">2,500</b> جنيه في الشهر · لحد 600 مستند</div>
+      <ul><li>كل اللي في «نمو»</li><li>حجم شغل أكبر</li><li>المستند الزيادة بـ 4 جنيه</li><li>أكتر من 600؟ كلّمنا</li></ul><a class="btn btn-navy" href="/app/?plan=eg600">اشترك</a></div>
   </div>
   <div class="price-note rv">
-    <div><b>هتدفع كام؟</b> جاوب على كام سؤال في <a href="/price" style="color:var(--navy);font-weight:700">حاسبة السعر</a>، والسعر بيطلعلك على طول.</div>
-    <div><b>مكتب محاسبة؟</b> بنعملك عرض سعر خاص حسب عدد الشركات اللي بتدير حساباتها.</div>
+    <div><b>خدمات إضافية (اختيارية):</b> محاسب باشكاتب يراجع ويعتمد ويبعتلك تقرير شهري بـ 1,000 جنيه في الشهر · تجهيز برنامجك بمساعدة فريقنا بـ 1,200 جنيه مرة واحدة · مسك الدفاتر والإقرارات وترتيب الشهور اللي فاتت بعرض سعر.</div>
+    <div><b>مكتب محاسبة؟</b> كل شركة بتدير حساباتها بنص السعر (من 375 جنيه)، من 3 شركات، وخصم زيادة 20% من الشركة رقم 21.</div>
   </div>
 </div></section>
 
@@ -831,7 +832,7 @@ html,body{overflow-x:clip}
     <details class="fq"><summary>هامن على بياناتي إزاي؟</summary><p>بياناتك ملكك دايماً. مش بنطلب أي باسوورد: إنت بتضيفنا كمستخدم وتقدر تشيلنا وقت ما تحب. التفاصيل في <a href="/privacy">سياسة البيانات</a>.</p></details>
     <details class="fq"><summary>بتعملوا الإقرارات الضريبية ومسك الدفاتر؟</summary><p>أيوه، كخدمات إضافية بيقدّمها محاسبينا، بسعر منفصل. تاخدها لو محتاجها بس.</p></details>
     <details class="fq"><summary>عندي محاسب، أحتاجكم ليه؟</summary><p>إحنا مش بديل عنه. النظام بيوفّر وقته في إدخال الفواتير ومطابقة البنك، وهو يركّز في المراجعة والضرايب.</p></details>
-    <details class="fq"><summary>مش عندي برنامج محاسبي؟</summary><p>كلّمنا على الواتساب، ونشوف مع بعض الأنسب لشغلك.</p></details>
+    <details class="fq"><summary>مش عندي برنامج محاسبي؟</summary><p>بنرشّحلك برنامج يناسب شغلك: Zoho Books، ولو محتاج الفاتورة الإلكترونية المصرية برنامج مربوط بالمنظومة زي دفترة. اشتراك البرنامج بيكون باسم شركتك، وفريقنا ممكن يجهّزه لك بـ 1,200 جنيه مرة واحدة.</p></details>
     <details class="fq"><summary>أقدر أوقف إمتى؟</summary><p>وقت ما تحب، من غير عقد سنة. وحساباتك بتفضل على برنامجك.</p></details>
   </div>
 </section>
