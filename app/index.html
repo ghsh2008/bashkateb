@@ -121,7 +121,10 @@ const LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -60 232 226"><pa
 const IC={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',docs:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',q:'<path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.5a2 2 0 113 1.7c-.6.4-1 .8-1 1.3M12 14.2v.1"/>',req:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M12 4v-1"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',rev:'<path d="M4 6h16M4 12h10M4 18h7"/><path d="M15 17l2 2 4-5"/>',cl:'<path d="M3 21V8l6-4v17M9 21V10h12v11M13 14h4M13 17h4"/>',fil:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/><path d="M15 3v3h3"/>'};
 const KIND={purchase:'فاتورة مشتريات',sale:'فاتورة مبيعات',expense:'مصروف / إيصال',bank:'كشف بنك',other:'مستند تاني',kyc_cr:'السجل التجاري',kyc_tax:'البطاقة الضريبية',kyc_id:'بطاقة صاحب الشركة'};
 const DSTAT={received:'اتستلم',reviewed:'المحاسب راجعه',posted:'القيد جاهز ومستني اعتمادك',approved:'اتعتمد',returned:'رجع لك'};
-const PLAN={start:'بداية',growth:'نمو',company:'شركة',sa:'السعودية',office:'مكتب محاسبة'};
+const PLAN={eg100:'بداية',eg300:'نمو',eg600:'شركات',sa100:'بداية',sa300:'نمو',sa600:'منشآت',start:'بداية (قديمة)',growth:'نمو (قديمة)',company:'شركة (قديمة)',sa:'السعودية (قديمة)',office:'مكتب محاسبة'};
+const TIERS={eg:[['eg100','بداية','750 ج في الشهر','لحد 100 مستند في الشهر'],['eg300','نمو','1,500 ج في الشهر','لحد 300 مستند في الشهر'],['eg600','شركات','2,500 ج في الشهر','لحد 600 مستند في الشهر']],sa:[['sa100','بداية','249 ريال شهرياً','حتى 100 مستند في الشهر'],['sa300','نمو','449 ريال شهرياً','حتى 300 مستند في الشهر'],['sa600','منشآت','699 ريال شهرياً','حتى 600 مستند في الشهر']]};
+const SWNOTE={'Zoho Books':'نظامنا بيسجّل مستنداتك على Zoho Books مباشرة.','دفترة (Daftra)':'بتضيفنا مستخدم على برنامجك، ونظامنا يسجّل مستنداتك عليه وفريقنا يراجع.','Odoo':'بتضيفنا مستخدم على برنامجك، ونظامنا يسجّل مستنداتك عليه وفريقنا يراجع.','وفيق (Wafeq)':'بتضيفنا مستخدم على برنامجك، ونظامنا يسجّل مستنداتك عليه وفريقنا يراجع.','QuickBooks':'بتضيفنا مستخدم على برنامجك، ونظامنا يسجّل مستنداتك عليه وفريقنا يراجع.','قيود':'بتضيفنا مستخدم على برنامجك، ونظامنا يسجّل مستنداتك عليه وفريقنا يراجع.','برنامج أونلاين تاني':'بتضيفنا مستخدم على برنامجك، ونظامنا يسجّل مستنداتك عليه وفريقنا يراجع. فريقنا هيتواصل معاك يظبط الطريقة.','برنامج على جهازي (مش أونلاين)':'كل شهر هنبعتلك ملف إكسيل جاهز بقيودك تستورده على برنامجك. وننصحك تنقل على برنامج أونلاين علشان التسجيل يبقى أول بأول.','بشتغل على إكسيل':'فريقنا هيرشّحلك برنامج محاسبي أونلاين مناسب ويساعدك تبدأ عليه.','مفيش برنامج':'فريقنا هيرشّحلك برنامج محاسبي أونلاين مناسب ويساعدك تبدأ عليه.'};
+const SWNOTE_EG_NONE='فريقنا هيرشّحلك برنامج مناسب: Zoho Books، ولو محتاج منظومة الفاتورة الإلكترونية برنامج مصري مربوط بيها زي دفترة. ولو عايز فريقنا يجهّزهولك: «تجهيز بمساعدة فريقنا» بـ 1,200 ج مرة واحدة (اختياري).';
 const CSTAT={onboarding:'بيكمّل التسجيل',pending_review:'مستني التفعيل',active:'شغال',paused:'موقوف'};
 const RTYPE={invoice:'فاتورة لعميل',quote:'عرض سعر',po:'أمر شراء',so:'أمر بيع',copy:'نسخة من مستند',other:'طلب تاني'};
 const RSTAT={new:'وصلنا',in_progress:'شغالين عليه',done:'جاهز',rejected:'محتاج مراجعة'};
@@ -129,6 +132,8 @@ const FORM=[['company_name','اسم الشركة',1],['legal_form','الشكل �
 const FORM2=[['docs_month','تقريباً كام مستند في الشهر؟'],['banks','البنوك (اسم كل بنك)'],['software','البرنامج المحاسبي'],['sa_tax','خدمة الضرائب للسعودية']];
 
 const S={token:null,user:null,clients:[],cid:null,tab:'home',data:{},installEvt:null};
+try{const wp=new URLSearchParams(location.search).get('plan');if(/^(eg|sa)(100|300|600)$/.test(wp||'')){localStorage.setItem('bk_plan',wp);S.authMode='signup';S.wantMarket=wp.slice(0,2)}}catch(e){}
+const wantPlan=()=>{try{return localStorage.getItem('bk_plan')}catch(e){return null}};
 try{S.token=localStorage.getItem('bk_token');S.cid=localStorage.getItem('bk_cid')}catch(e){}
 const store=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const $app=document.getElementById('app');
@@ -243,7 +248,7 @@ function viewAuth(){
     const phone=inp({type:'tel',class:'ltr',inputmode:'tel',autocomplete:'tel',placeholder:'01xxxxxxxxx'});
     const pin=inp({type:'password',class:'ltr',inputmode:'numeric',maxlength:6,autocomplete:mode==='login'?'current-password':'new-password',placeholder:'6 أرقام'});
     const kids=[h('div',{class:'seg'},h('button',{class:mode==='login'?'on':'',onclick:()=>{mode='login';draw()}},'دخول'),h('button',{class:mode==='signup'?'on':'',onclick:()=>{mode='signup';draw()}},'حساب جديد'))];
-    let name,company,kind='client',market='eg',code;
+    let name,company,kind='client',market=S.wantMarket||'eg',code;
     if(mode==='signup'){name=inp({autocomplete:'name'});company=inp({});
       const kc=h('div',{class:'chips'});const mk=h('div',{class:'chips'});
       const dk=()=>kc.replaceChildren(...[['client','صاحب شركة'],['office','محاسب / مكتب محاسبة']].map(([v,t])=>h('button',{type:'button',class:'chip'+(kind===v?' on':''),'aria-pressed':kind===v,onclick:()=>{kind=v;dk()}},t)));dk();
@@ -304,19 +309,18 @@ async function viewOnboarding(c,seq){
       const kids=[...head];
       if(!office){
         const pc=h('div',{class:'card'},h('h3',null,'اختار باقتك'));
-        const plans=st.market==='sa'?[['sa','باقة السعودية','من 100$ في الشهر','مسك الدفاتر من 100$ شهرياً. خدمة الضرائب (الزكاة، ضريبة القيمة المضافة، هيئة الزكاة والضريبة والجمارك) إضافة من 100$ حسب حجم الشركة. بنبعت لك عرض سعر بعد مراجعة بياناتك.']]:
-          [['start','بداية','3,000 ج في الشهر','لحد 50 مستند في الشهر: تسجيل الفواتير والمصاريف، مطابقة البنك، وتقرير شهري.'],['growth','نمو','5,000 ج في الشهر','لحد 100 مستند، ومعاها تجهيز فواتير عملائك وأوامر الشراء والبيع وحسابات المشاريع ومتابعة المديونيات.'],['company','شركة','عرض سعر','أكتر من 100 مستند في الشهر أو 3 حسابات بنكية أو أكتر.']];
-        if(st.market==='sa'&&st.plan!=='sa')st.plan='sa';
+        const plans=TIERS[st.market==='sa'?'sa':'eg'];
+        if(!plans.some(x=>x[0]===st.plan)){const w=wantPlan();st.plan=(w&&plans.some(x=>x[0]===w))?w:null}
         const pd=h('div');const dp=()=>pd.replaceChildren(...plans.map(([v,t,p,desc])=>h('button',{type:'button',class:'plan'+(st.plan===v?' on':''),'aria-pressed':st.plan===v,onclick:()=>{st.plan=v;dp()}},h('div',{class:'row sp'},h('b',null,t),h('span',{class:'p'},p)),h('div',{class:'sm muted'},desc))));dp();
-        pc.append(pd);if(st.market==='eg')pc.append(h('p',{class:'sm muted mb0'},'لو عدّيت حد الباقة في شهر، المستند الزيادة بـ 50 ج، ومن الشهر اللي بعده بتتنقل للباقة الأعلى.'));
+        pc.append(pd,h('p',{class:'sm muted mb0'},st.market==='sa'?'من غير رسوم تجهيز. المستند الإضافي بعد 600 بـ 3 ريال. محاسب من فريقنا يراجع ويعتمد ويرسل لك تقريراً شهرياً: 300 ريال إضافية (اختياري). الاشتراك السنوي بسعر 10 أشهر.':'من غير رسوم تجهيز. المستند الزيادة بعد 600 بـ 4 ج. محاسب من فريقنا يراجع ويعتمد ويبعتلك تقرير شهري: 1,000 ج زيادة (اختياري). الاشتراك السنوي بسعر 10 شهور.'));
         kids.push(pc)}
-      else kids.push(h('div',{class:'card'},h('h3',null,'تسعير مكاتب المحاسبة'),h('p',{class:'mb0'},'السعر بعرض سعر خاص حسب عدد الشركات اللي بتديرها. كمّل بيانات الشركة دي وهنتواصل معاك بالعرض.')));
+      else kids.push(h('div',{class:'card'},h('h3',null,'تسعير مكاتب المحاسبة'),h('p',{class:'mb0'},st.market==='sa'?'كل منشأة تديرها بنصف سعر باقتها (من 125 ريال شهرياً)، بحد أدنى 3 منشآت، وخصم إضافي 20% من المنشأة رقم 21. أكمل بيانات المنشأة وفريقنا يرسل لك الإجمالي.':'كل شركة بتديرها بنُص سعر باقتها (من 375 ج في الشهر)، بحد أدنى 3 شركات، وخصم زيادة 20% من الشركة رقم 21. كمّل بيانات الشركة دي وفريقنا هيبعتلك الإجمالي.')));
       const card=h('div',{class:'card'},h('h3',null,'شغلك ماشي إزاي'));
       const dm=inp({class:'ltr',inputmode:'numeric',value:f.docs_month||''});dm.oninput=()=>f.docs_month=dm.value;
       const bk=inp({value:f.banks||'',placeholder:'مثلاً: CIB، البنك الأهلي'});bk.oninput=()=>f.banks=bk.value;
-      const sw=sel([['','اختار'],'Zoho Books','وفيق (Wafeq)','دفترة (Daftra)','Odoo','QuickBooks','قيود','برنامج تاني','بشتغل على إكسيل','مفيش برنامج'],f.software||'');
+      const sw=sel([['','اختار'],'Zoho Books','دفترة (Daftra)','Odoo','وفيق (Wafeq)','QuickBooks','قيود','برنامج أونلاين تاني','برنامج على جهازي (مش أونلاين)','بشتغل على إكسيل','مفيش برنامج'],f.software||'');
       const ownNote=h('div');
-      const dn=()=>{st.own=['مفيش برنامج','بشتغل على إكسيل'].includes(f.software);ownNote.replaceChildren(st.own?h('div',{class:'note'},'هنمسك دفاترك على نظام باشكاتب',st.market==='eg'?[' مقابل ',num('1,250'),' ج في الشهر فوق سعر الباقة،']:'،',' وبتستلم تقرير شهري ونسخة إكسيل.'):'')};
+      const dn=()=>{st.own=false;const none=['مفيش برنامج','بشتغل على إكسيل'].includes(f.software);const t=none&&st.market!=='sa'?SWNOTE_EG_NONE:SWNOTE[f.software]||(f.software==='برنامج تاني'?SWNOTE['برنامج أونلاين تاني']:'');ownNote.replaceChildren(t?h('div',{class:'note'},t):'')};
       sw.onchange=()=>{f.software=sw.value;dn()};dn();
       card.append(...field('تقريباً كام مستند في الشهر؟',dm),...field('البنوك اللي بتتعامل معاها',bk),...field('البرنامج المحاسبي',sw),ownNote);
       if(st.market==='sa'){const tx=sel([['','اختار'],'عايز خدمة الضرائب (زكاة وقيمة مضافة)','مسك دفاتر بس'],f.sa_tax||'');tx.onchange=()=>f.sa_tax=tx.value;card.append(...field('خدمة الضرائب',tx))}
