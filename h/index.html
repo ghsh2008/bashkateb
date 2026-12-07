@@ -37,6 +37,7 @@ h1{font-size:22px;color:var(--navy);margin-bottom:2px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{background:var(--soft);color:var(--navy);text-align:right;font-weight:600;padding:9px 12px;white-space:nowrap}
 td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+td a{color:var(--navy);font-weight:600}
 td.n,th.n{text-align:left;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pos{color:var(--green);font-weight:600}.neg{color:var(--red);font-weight:600}
 .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--soft);color:var(--navy)}
@@ -116,8 +117,8 @@ function viewTx(){
     sel([['','كل الشهور']].concat(months.map(function(m){return[m,ymName(m)]})),fMonth,function(x){fMonth=x;render()}),
     sel([['','كل المشاريع']].concat(projs.map(function(p){return[p,p]})),fProj,function(x){fProj=x;render()}),
     sel([['','كل الأنواع'],['expense','مصروف'],['income','إيراد'],['person','حساب جاري']],fKind,function(x){fKind=x;render()})]);
-  var rows=filtered().map(function(e){return [dmy(e.entry_date),{node:el('span',{cls:'tag'+(e.kind==='income'?' inc':e.kind==='person'?' per':''),text:kindAr(e)})},what(e),e.project,{t:fmt(e.amount)},cur(e.currency)]});
-  return box('الحركات ('+rows.length+')',table([{t:'التاريخ'},{t:'النوع'},{t:'البيان'},{t:'المشروع'},{t:'المبلغ',n:1},{t:'العملة'}],rows),f);
+  var rows=filtered().map(function(e){return [dmy(e.entry_date),{node:el('span',{cls:'tag'+(e.kind==='income'?' inc':e.kind==='person'?' per':''),text:kindAr(e)})},what(e),e.project,{t:fmt(e.amount)},cur(e.currency),e.file_url&&/^https:\/\//.test(e.file_url)?{node:el('a',{href:e.file_url,target:'_blank',rel:'noopener',text:'عرض'})}:'']});
+  return box('الحركات ('+rows.length+')',table([{t:'التاريخ'},{t:'النوع'},{t:'البيان'},{t:'المشروع'},{t:'المبلغ',n:1},{t:'العملة'},{t:'المستند'}],rows),f);
 }
 function viewPer(){
   var v=el('div');v.appendChild(box('أرصدة الأشخاص',table([{t:'الشخص'},{t:'العملة'},{t:'الرصيد',n:1},{t:'الوضع'}],balRows())));
