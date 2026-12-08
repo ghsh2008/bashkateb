@@ -263,9 +263,13 @@ function viewAuth(){
     go.onclick=()=>run(go,async()=>{
       const d={phone:phone.value,pin:pin.value};
       if(mode==='signup')Object.assign(d,{name:name.value,company:company.value,kind,market});
-      if(mode==='setup')d.code=code.value.trim();
+      if(mode==='setup'){let c=code.value.trim().replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[۰-۹]/g,x=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).replace(/[\s‐-―−ـ_.\/]+/g,'-');
+        if(/^\d{8}$/.test(c))c=c.slice(0,4)+'-'+c.slice(4);d.code=c}
       let r;try{r=await api(mode==='login'?'login':mode==='signup'?'signup':'setup_pin',d)}
-      catch(e){if(e.code==='setup'&&mode==='login'){S.keepPhone=phone.value;mode='setup';draw();toast('أول دخول: اكتب كود التفعيل واختار رقم سري');return}throw e}
+      catch(e){if(e.code==='setup'&&mode==='login'){S.keepPhone=phone.value;mode='setup';draw();toast('أول دخول: اكتب كود التفعيل واختار رقم سري');return}
+        /* الكود وسط كلام عربي بيظهر نصّيه معكوسين (2609-4995 بدل 4995-2609)، فبنجرّب الترتيب التاني مرة واحدة */
+        const m=mode==='setup'&&/^(\d{4})-(\d{4})$/.exec(d.code||'');
+        if(m&&m[1]!==m[2]&&/كود التفعيل/.test(e.message||'')){d.code=m[2]+'-'+m[1];r=await api('setup_pin',d)}else throw e}
       S.token=r.token;store('bk_token',r.token);S.user=null;S.tab='home';render()});
     kids.push(go);
     kids.push(h('p',{class:'sm muted center mb0'},mode==='setup'?h('a',{href:'#',onclick:e=>{e.preventDefault();mode='login';draw()}},'رجوع للدخول'):
