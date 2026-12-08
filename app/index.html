@@ -407,7 +407,9 @@ function clientApp(c,seq){
       if(!r.questions.length)k.push(h('div',{class:'card'},h('div',{class:'empty'},'مفيش أسئلة. لما المحاسب يحتاج منك حاجة هتلاقيها هنا.')));
       for(const x of open){const ta=h('textarea',{placeholder:'اكتب ردّك','aria-label':'ردّك'});const fp=filePicker({max:1});const b=h('button',{class:'btn block mt'},'ابعت الرد');
         b.onclick=()=>run(b,async()=>{let p=null;if(fp.files[0])p=await upload(c.id,fp.files[0]);await api('question_answer',{client_id:c.id,id:x.id,answer:ta.value,answer_path:p});toast('ردّك وصل');S.data={};render()});
-        k.push(h('div',{class:'card'},h('span',{class:'pill warn'},'مستني ردّك'),h('h3',{style:'margin-top:8px'},x.title),x.body?h('p',{style:'margin-top:0;white-space:pre-wrap'},x.body):null,h('div',{class:'sm muted'},dtt(x.asked_at)),ta,h('div',{class:'mt'},fp.el),b))}
+        k.push(h('div',{class:'card'},h('span',{class:'pill warn'},'مستني ردّك'),h('h3',{style:'margin-top:8px'},x.title),x.body?h('p',{style:'margin-top:0;white-space:pre-wrap'},x.body):null,
+          x.doc_id?(()=>{const vb=h('button',{class:'btn ghost sm',style:'margin-bottom:8px'},'اعرض المستند');vb.onclick=()=>run(vb,async()=>{if(!S.qDocs)S.qDocs=(await api('docs_list',{client_id:c.id,period:''})).docs||[];const dc=S.qDocs.find(y=>y.id===x.doc_id);const p=dc&&(dc.file_paths||[])[0];if(!p){S.qDocs=null;throw new Error('المستند مش موجود')}await openFile(c.id,p)});return vb})():null,
+          h('div',{class:'sm muted'},dtt(x.asked_at)),ta,h('div',{class:'mt'},fp.el),b))}
       if(rest.length)k.push(h('div',{class:'card'},h('h3',null,'اللي اترد عليه'),rest.map(x=>h('div',{class:'item'},h('div',{class:'row sp'},h('b',null,x.title),h('span',{class:'pill '+(x.status==='closed'?'ok':'')},x.status==='closed'?'اتقفل':'ردّك وصل')),x.answer?h('div',{class:'sm',style:'white-space:pre-wrap'},x.answer):null,x.answer_path?h('button',{class:'btn ghost sm mt',onclick:()=>openFile(c.id,x.answer_path)},'الملف المرفق'):null,h('div',{class:'sm muted'},dtt(x.answered_at))))));
       main.replaceChildren(...k)},
     async requests(){const r=await load('rq','requests_list');if(!fresh())return;const locked=c.plan==='start';
