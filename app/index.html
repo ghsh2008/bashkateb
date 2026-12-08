@@ -132,6 +132,7 @@ const FORM=[['company_name','اسم الشركة',1],['legal_form','الشكل �
 const FORM2=[['docs_month','تقريباً كام مستند في الشهر؟'],['banks','البنوك (اسم كل بنك)'],['software','البرنامج المحاسبي'],['sa_tax','خدمة الضرائب للسعودية']];
 
 const S={token:null,user:null,clients:[],cid:null,tab:'home',data:{},installEvt:null};
+try{if(new URLSearchParams(location.search).get('first'))S.authMode='setup'}catch(e){}
 try{const wp=new URLSearchParams(location.search).get('plan');if(/^(eg|sa)(100|300|600)$/.test(wp||'')){localStorage.setItem('bk_plan',wp);S.authMode='signup';S.wantMarket=wp.slice(0,2)}}catch(e){}
 const wantPlan=()=>{try{return localStorage.getItem('bk_plan')}catch(e){return null}};
 try{S.token=localStorage.getItem('bk_token');S.cid=localStorage.getItem('bk_cid')}catch(e){}
@@ -245,7 +246,7 @@ function clientSwitcher(){
 function viewAuth(){
   let mode=S.authMode||'login';const box=h('div',{class:'card'});
   const draw=()=>{
-    const phone=inp({type:'tel',class:'ltr',inputmode:'tel',autocomplete:'tel',placeholder:'01xxxxxxxxx'});
+    const phone=inp({type:'tel',class:'ltr',inputmode:'tel',autocomplete:'tel',placeholder:'01xxxxxxxxx'});if(S.keepPhone){phone.value=S.keepPhone;S.keepPhone=null}
     const pin=inp({type:'password',class:'ltr',inputmode:'numeric',maxlength:6,autocomplete:mode==='login'?'current-password':'new-password',placeholder:'6 أرقام'});
     const kids=[h('div',{class:'seg'},h('button',{class:mode==='login'?'on':'',onclick:()=>{mode='login';draw()}},'دخول'),h('button',{class:mode==='signup'?'on':'',onclick:()=>{mode='signup';draw()}},'حساب جديد'))];
     let name,company,kind='client',market=S.wantMarket||'eg',code;
@@ -254,6 +255,7 @@ function viewAuth(){
       const dk=()=>kc.replaceChildren(...[['client','صاحب شركة'],['office','محاسب / مكتب محاسبة']].map(([v,t])=>h('button',{type:'button',class:'chip'+(kind===v?' on':''),'aria-pressed':kind===v,onclick:()=>{kind=v;dk()}},t)));dk();
       const dm=()=>mk.replaceChildren(...[['eg','مصر'],['sa','السعودية']].map(([v,t])=>h('button',{type:'button',class:'chip'+(market===v?' on':''),'aria-pressed':market===v,onclick:()=>{market=v;dm()}},t)));dm();
       kids.push(field('إنت مين؟',kc),field('اسمك',name,1),field('اسم الشركة',company),field('شركتك فين؟',mk))}
+    if(mode==='setup')kids.push(h('p',{class:'sm muted'},'أول دخول: اكتب رقم موبايلك وكود التفعيل اللي وصلك، واختار رقم سري من 6 أرقام.'));
     kids.push(field('رقم الموبايل',phone,1));
     if(mode==='setup'){code=inp({class:'ltr',placeholder:'0000-0000'});kids.push(field('كود التفعيل',code,1))}
     kids.push(field(mode==='login'?'الرقم السري':'اختار رقم سري (6 أرقام)',pin,1));
@@ -262,11 +264,12 @@ function viewAuth(){
       const d={phone:phone.value,pin:pin.value};
       if(mode==='signup')Object.assign(d,{name:name.value,company:company.value,kind,market});
       if(mode==='setup')d.code=code.value.trim();
-      const r=await api(mode==='login'?'login':mode==='signup'?'signup':'setup_pin',d);
+      let r;try{r=await api(mode==='login'?'login':mode==='signup'?'signup':'setup_pin',d)}
+      catch(e){if(e.code==='setup'&&mode==='login'){S.keepPhone=phone.value;mode='setup';draw();toast('أول دخول: اكتب كود التفعيل واختار رقم سري');return}throw e}
       S.token=r.token;store('bk_token',r.token);S.user=null;S.tab='home';render()});
     kids.push(go);
     kids.push(h('p',{class:'sm muted center mb0'},mode==='setup'?h('a',{href:'#',onclick:e=>{e.preventDefault();mode='login';draw()}},'رجوع للدخول'):
-      ['نسيت الرقم السري؟ ',h('a',{href:'https://wa.me/'+WA,target:'_blank',rel:'noopener'},'كلّمنا على الواتساب'),' · ',h('a',{href:'#',onclick:e=>{e.preventDefault();mode='setup';draw()}},'معايا كود تفعيل')]));
+      ['نسيت الرقم السري؟ ',h('a',{href:'https://wa.me/'+WA,target:'_blank',rel:'noopener'},'كلّمنا على الواتساب'),' · ',h('a',{href:'#',onclick:e=>{e.preventDefault();mode='setup';draw()}},'أول دخول (معايا كود تفعيل)')]));
     box.replaceChildren(...kids.flat(Infinity))};
   draw();
   return h('div',{class:'auth'},h('div',{class:'logo'},h('span',{html:LOGO}).firstChild,h('h1',{class:'h'},'باشكاتب'),h('div',{style:'color:#B9CCEB'},'دفاترك في إيدك')),box)}
@@ -434,7 +437,7 @@ async function teamCard(c){
   const card=h('div',{class:'card'},h('h3',null,'فريقك'),h('p',{class:'sm muted'},'ضيف محاسبك أو اللي بيتابع الحسابات عندك عشان يراجع اللي النظام سجّله ويعتمده من موبايله.'),list);
   if(r.can_manage){const nm=inp({placeholder:'اسم المحاسب','aria-label':'اسم المحاسب'}),ph=inp({type:'tel',placeholder:'رقم موبايله',dir:'ltr','aria-label':'رقم الموبايل'});const b=h('button',{class:'btn block mt'},'ضيف للفريق');
     b.onclick=()=>run(b,async()=>{const x=await tapi('member_add',{client_id:c.id,name:nm.value,phone:ph.value});
-      if(x.code)modal((sh)=>{sh.append(h('h3',null,'اتضاف'),h('p',null,'ابعت له الكود ده. هيفتح التطبيق ويختار «أول دخول للفريق» ويكتب رقمه والكود ويعمل رقم سري.'),h('div',{class:'big-n',style:'text-align:center;letter-spacing:4px'},num(x.code)),h('a',{class:'btn block mt',target:'_blank',rel:'noopener',href:'https://wa.me/'+(p=>p.startsWith('05')?'966'+p.slice(1):p.startsWith('0')?'20'+p.slice(1):p)(ph.value.replace(/\D/g,''))+'?text='+encodeURIComponent('اتضفت على باشكاتب عشان تراجع وتعتمد الحسابات. افتح '+location.origin+'/app واختار «أول دخول للفريق» واكتب رقمك وكود التفعيل: '+x.code)},'ابعته على الواتساب'))});
+      if(x.code)modal((sh)=>{sh.append(h('h3',null,'اتضاف'),h('p',null,'ابعت له الكود ده. هيفتح التطبيق ويختار «أول دخول» ويكتب رقمه والكود ويعمل رقم سري.'),h('div',{class:'big-n',style:'text-align:center;letter-spacing:4px'},num(x.code)),h('a',{class:'btn block mt',target:'_blank',rel:'noopener',href:'https://wa.me/'+(p=>p.startsWith('05')?'966'+p.slice(1):p.startsWith('0')?'20'+p.slice(1):p)(ph.value.replace(/\D/g,''))+'?text='+encodeURIComponent('اتضفت على باشكاتب عشان تراجع وتعتمد الحسابات. افتح '+location.origin+'/app واختار «أول دخول» واكتب رقمك وكود التفعيل: '+x.code)},'ابعته على الواتساب'))});
       else toast('اتضاف للفريق');render()});
     card.append(h('div',{class:'mt'},nm,h('div',{class:'mt'},ph),b))}
   return card}
