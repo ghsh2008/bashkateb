@@ -93,9 +93,12 @@ function balances(){var m={};D.entries.forEach(function(e){if(e.kind!=='person')
 function balRows(){var m=balances(),rows=[];Object.keys(m).sort().forEach(function(p){Object.keys(m[p]).sort().forEach(function(c){var v=m[p][c];rows.push([p,cur(c),{t:fmt(Math.abs(v)),cls:Math.abs(v)<0.005?'':v>0?'pos':'neg'},Math.abs(v)<0.005?'متسوّي':v>0?'عليه (ليك عنده)':'له (عليك ليه)'])})});return rows}
 function projRows(month){var g={};D.entries.forEach(function(e){if(e.kind==='person'||(month&&ym(e.entry_date)!==month))return;var k=e.project+'|'+e.currency;g[k]=g[k]||{exp:0,inc:0};g[k][e.kind==='income'?'inc':'exp']+=Number(e.amount)});
   return Object.keys(g).sort().map(function(k){var a=k.split('|'),x=g[k],net=x.inc-x.exp;return [a[0],cur(a[1]),fmt(x.exp),fmt(x.inc),{t:fmt(net),cls:net>0?'pos':net<0?'neg':''}]})}
-function budgetRows(month){return D.budgets.map(function(b){var act=0;D.entries.forEach(function(e){if(e.kind==='expense'&&ym(e.entry_date)===month&&e.project===b.project&&e.category===b.category&&e.currency===b.currency)act+=Number(e.amount)});var bud=Number(b.amount),pct=Math.round(act/bud*100),diff=bud-act;
-  var m=el('div',{cls:'meter'+(act>bud?' over':'')},[el('i',{style:'width:'+Math.min(100,pct)+'%'})]);
-  return [b.category,b.project,cur(b.currency),fmt(bud),fmt(act),{t:fmt(diff),cls:diff<0?'neg':'pos'},{node:el('div',null,[m,el('div',{cls:'s',text:pct+'%'})])}]})}
+function actual(b){var per=b.period==='year'?D.today.slice(0,4):ym(D.today),a=0;D.entries.forEach(function(e){if(e.kind==='expense'&&e.project===b.project&&e.category===b.category&&e.currency===b.currency&&e.entry_date.slice(0,per.length)===per)a+=Number(e.amount)});return a}
+function perLabel(p){return p==='year'?'سنة '+D.today.slice(0,4):ymName(ym(D.today))}
+function meter(act,bud){var pct=bud?Math.round(act/bud*100):0;return {node:el('div',null,[el('div',{cls:'meter'+(act>bud?' over':'')},[el('i',{style:'width:'+Math.min(100,pct)+'%'})]),el('div',{cls:'s',text:pct+'%'})])}}
+function budGroups(){var order=[],m={};D.budgets.forEach(function(b){var per=b.period||'month',name=(b.project!==PERSONAL?'مشروع '+b.project+' – ':'')+((D.groups&&D.groups[b.category])||'بنود الموازنة'),k=name+'|'+per+'|'+b.currency;if(!m[k]){m[k]={name:name,period:per,currency:b.currency,bud:0,act:0,items:[]};order.push(k)}var a=actual(b);m[k].bud+=Number(b.amount);m[k].act+=a;m[k].items.push({b:b,a:a})});return order.map(function(k){return m[k]})}
+function diffCell(bud,act){var d=bud-act;return {t:fmt(d),cls:d<0?'neg':'pos'}}
+function budSummary(){return table([{t:'المجموعة'},{t:'الفترة'},{t:'العملة'},{t:'الموازنة',n:1},{t:'الفعلي',n:1},{t:'الباقي',n:1},{t:'النسبة'}],budGroups().map(function(g){return [g.name,perLabel(g.period),cur(g.currency),fmt(g.bud),fmt(g.act),diffCell(g.bud,g.act),meter(g.act,g.bud)]}))}
 function weekStart(){var d=new Date(D.today+'T00:00:00Z');var back=(d.getUTCDay()+1)%7;d.setUTCDate(d.getUTCDate()-back);return d.toISOString().slice(0,10)}
 function viewSum(){
   var v=el('div'),m=ym(D.today),tot={},wk={},ws=weekStart();
@@ -106,7 +109,7 @@ function viewSum(){
   v.appendChild(cards);
   v.appendChild(box('الحسابات الجارية مع الأشخاص',table([{t:'الشخص'},{t:'العملة'},{t:'الرصيد',n:1},{t:'الوضع'}],balRows())));
   v.appendChild(box('المشاريع والشخصي – '+ymName(m),table([{t:'المشروع'},{t:'العملة'},{t:'مصروفات',n:1},{t:'إيرادات',n:1},{t:'الصافي',n:1}],projRows(m))));
-  if(D.budgets.length)v.appendChild(box('الموازنة مقابل الفعلي – '+ymName(m),table([{t:'البند'},{t:'المشروع'},{t:'العملة'},{t:'الموازنة',n:1},{t:'الفعلي',n:1},{t:'الباقي',n:1},{t:'النسبة'}],budgetRows(m))));
+  if(D.budgets.length)v.appendChild(box('الموازنة مقابل الفعلي – حسب المجموعة',budSummary()));
   return v;
 }
 function sel(opts,val,on){var s=el('select');opts.forEach(function(o){var op=el('option',{value:o[0],text:o[1]});if(o[0]===val)op.selected=true;s.appendChild(op)});s.onchange=function(){on(s.value)};return s}
@@ -129,7 +132,7 @@ function viewPer(){
   return v;
 }
 function viewProj(){var v=el('div');v.appendChild(box('كل المشاريع – من أول التسجيل',table([{t:'المشروع'},{t:'العملة'},{t:'مصروفات',n:1},{t:'إيرادات',n:1},{t:'الصافي',n:1}],projRows(''))));var m=ym(D.today);v.appendChild(box(ymName(m),table([{t:'المشروع'},{t:'العملة'},{t:'مصروفات',n:1},{t:'إيرادات',n:1},{t:'الصافي',n:1}],projRows(m))));return v}
-function viewBud(){var m=ym(D.today);if(!D.budgets.length)return box('الموازنة',el('div',{cls:'empty',text:'لسه مفيش موازنة مسجلة. ابعت على الواتساب مثلاً: موازنة أكل وشرب 3000'}));return box('الموازنة الشهرية مقابل الفعلي – '+ymName(m),table([{t:'البند'},{t:'المشروع'},{t:'العملة'},{t:'الموازنة',n:1},{t:'الفعلي',n:1},{t:'الباقي',n:1},{t:'النسبة'}],budgetRows(m)))}
+function viewBud(){if(!D.budgets.length)return box('الموازنة',el('div',{cls:'empty',text:'لسه مفيش موازنة مسجلة. ابعت على الواتساب مثلاً: موازنة تنقلات 2000'}));var v=el('div');v.appendChild(box('إجمالي كل مجموعة',budSummary()));budGroups().forEach(function(g){v.appendChild(box(g.name+' – '+perLabel(g.period)+' ('+cur(g.currency)+')',table([{t:'البند'},{t:'الموازنة',n:1},{t:'الفعلي',n:1},{t:'الباقي',n:1},{t:'النسبة'}],g.items.map(function(x){return [x.b.category,fmt(x.b.amount),fmt(x.a),diffCell(Number(x.b.amount),x.a),meter(x.a,Number(x.b.amount))]}))))});v.appendChild(el('div',{cls:'note',text:'البنود الشهرية بتتقارن بمصروف الشهر الحالي، والبنود السنوية بمصروف السنة كلها.'}));return v}
 var TABS=[['sum','الملخص',viewSum],['tx','الحركات',viewTx],['per','الحسابات الجارية',viewPer],['proj','المشاريع',viewProj],['bud','الموازنة',viewBud]];
 function render(){
   var t=document.getElementById('tabs');t.textContent='';
@@ -144,7 +147,7 @@ function excel(){
   var m=balances(),br=[['الشخص','العملة','الرصيد','الوضع']];Object.keys(m).sort().forEach(function(p){Object.keys(m[p]).sort().forEach(function(c){var v=m[p][c];br.push([p,c,Math.abs(v),Math.abs(v)<0.005?'متسوّي':v>0?'عليه (ليك عنده)':'له (عليك ليه)'])})});add('الحسابات الجارية',br);
   var g={};D.entries.forEach(function(e){if(e.kind==='person')return;var k=ym(e.entry_date)+'|'+e.project+'|'+e.currency;g[k]=g[k]||{exp:0,inc:0};g[k][e.kind==='income'?'inc':'exp']+=Number(e.amount)});
   add('المشاريع',[['الشهر','المشروع','العملة','مصروفات','إيرادات','الصافي']].concat(Object.keys(g).sort().map(function(k){var a=k.split('|');return[a[0],a[1],a[2],g[k].exp,g[k].inc,g[k].inc-g[k].exp]})));
-  var mo=ym(D.today);add('الموازنة',[['الشهر','البند','المشروع','العملة','الموازنة','الفعلي','الباقي']].concat(D.budgets.map(function(b){var act=0;D.entries.forEach(function(e){if(e.kind==='expense'&&ym(e.entry_date)===mo&&e.project===b.project&&e.category===b.category&&e.currency===b.currency)act+=Number(e.amount)});return[mo,b.category,b.project,b.currency,Number(b.amount),act,Number(b.amount)-act]})));
+  add('الموازنة',[['المجموعة','البند','المشروع','الفترة','العملة','الموازنة','الفعلي','الباقي']].concat(D.budgets.map(function(b){var a=actual(b);return[(D.groups&&D.groups[b.category])||'',b.category,b.project,perLabel(b.period||'month'),b.currency,Number(b.amount),a,Number(b.amount)-a]})));
   if(!wb.Workbook)wb.Workbook={};wb.Workbook.Views=[{RTL:true}];
   XLSX.writeFile(wb,'bashkateb-'+D.today+'.xlsx');
 }
