@@ -138,10 +138,8 @@ function itemOpts(sel){return items.map(i=>`<option value="${i.id}" ${i.id===sel
 function supOpts(sel){return suppliers.map(s=>`<option value="${s.id}" ${s.id==sel?'selected':''}>${esc(s.name)}</option>`).join('')}
 function msg(el,t,ok){el.className='msg '+(ok?'ok':'err');el.textContent=t}
 function downloadCSV(name,rows){
-  const tsv=rows.map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
-  const box=(document.activeElement&&document.activeElement.closest('.card'))||document.querySelector('#main .card');
-  const done=ok=>{let m=document.getElementById('expMsg');if(!m){m=document.createElement('div');m.id='expMsg';box.appendChild(m)}m.className='msg '+(ok?'ok':'err');m.textContent=ok?`اتنسخ «${name.replace('.csv','')}» – افتح إكسيل واعمل لصق (Ctrl+V) هيتحط في أعمدة جاهزة. في البرنامج الحقيقي بيتنزل ملف إكسيل على طول.`:'المتصفح منع النسخ هنا – في البرنامج الحقيقي بيتنزل ملف إكسيل على طول.'};
-  try{navigator.clipboard.writeText(tsv).then(()=>done(1),()=>done(0))}catch(e){done(0)}
+  const csv='\ufeff'+rows.map(r=>r.map(c=>{c=String(c??'');return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
 // ===== التبويبات =====
 const TABS=[['home','الرئيسية'],['stock','المخزون'],['transfer','تحويل مخزن ← محل'],['buy','المشتريات'],['sell','المبيعات'],['sup','الموردين'],['how','إزاي بيشتغل']];
