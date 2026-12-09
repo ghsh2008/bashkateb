@@ -50,6 +50,13 @@ select{font-family:var(--f);font-size:14px;padding:6px 10px;border:1px solid var
 .meter.over i{background:var(--red)}
 .note{color:var(--mut);font-size:12px;padding:10px 14px}
 #msg{padding:60px 16px;text-align:center;color:var(--mut)}
+.pin{max-width:340px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 18px;display:flex;flex-direction:column;gap:10px;color:var(--ink)}
+.pin h2{font-size:18px;color:var(--navy)}
+.pin p{font-size:13px;color:var(--mut)}
+.pin input[type=tel]{font-family:var(--f);font-size:24px;letter-spacing:6px;text-align:center;direction:ltr;padding:10px;border:1px solid var(--line);border-radius:10px;width:100%}
+.pin .keep{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--mut)}
+.pin .err{color:var(--red);font-weight:600}
+.pin .hint{font-size:12px}
 </style>
 </head>
 <body>
@@ -154,12 +161,41 @@ function excel(){
 var tok=new URLSearchParams(location.search).get('t')||'';
 var msg=document.getElementById('msg');
 if(!/^[a-f0-9]{24,64}$/.test(tok)){msg.textContent='الرابط ناقص. افتح الرابط اللي وصلك على الواتساب، أو اكتب «كشف» على واتساب باشكاتب.';return}
-fetch(API+'?t='+tok,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){
+var PK='bkpin:'+tok.slice(0,12);
+function getPin(){try{return localStorage.getItem(PK)||''}catch(e){return ''}}
+function setPin(p){try{if(p)localStorage.setItem(PK,p);else localStorage.removeItem(PK)}catch(e){}}
+function digits(s){return String(s).replace(/[٠-٩]/g,function(c){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))}).replace(/[^0-9]/g,'')}
+function show(d){
   D=d;msg.hidden=true;document.getElementById('app').hidden=false;
   document.getElementById('name').textContent='حسابات '+d.name;
   document.getElementById('sub').textContent='بتتحدث لحظياً من رسائلك على واتساب باشكاتب. حدّث الصفحة عشان تشوف آخر حركة.';
   var x=document.getElementById('xl');x.hidden=false;x.onclick=excel;render();
-}).catch(function(){msg.textContent='الرابط ده مش شغال. اكتب «كشف» على واتساب باشكاتب عشان يوصلك الرابط الصحيح.'});
+}
+function askPin(note,locked){
+  msg.hidden=false;msg.textContent='';
+  var inp=el('input',{type:'tel',inputmode:'numeric',maxlength:'8',autocomplete:'off',placeholder:'الكود','aria-label':'كود الصفحة'});
+  var keep=el('input',{type:'checkbox',id:'keep'});keep.checked=true;
+  var btn=el('button',{cls:'xl',type:'submit',text:'دخول'});
+  var f=el('form',{cls:'pin'},[el('h2',{text:'اكتب كود الصفحة'}),el('p',{text:'الكود وصلك على الواتساب مع الرابط.'}),inp,el('label',{cls:'keep','for':'keep'},[keep,el('span',{text:'افتكرني على الجهاز ده'})]),btn]);
+  if(note)f.appendChild(el('p',{cls:'err',text:note}));
+  f.appendChild(el('p',{cls:'hint',text:'نسيت الكود؟ اكتب «كود» على واتساب باشكاتب ويوصلك كود جديد.'}));
+  f.onsubmit=function(ev){ev.preventDefault();var p=digits(inp.value);if(p.length<4){inp.focus();return}load(p,keep.checked)};
+  msg.appendChild(f);if(!locked)inp.focus();
+}
+function load(pin,keep){
+  msg.hidden=false;msg.textContent='جاري تحميل حساباتك…';
+  fetch(API+'?t='+tok,{cache:'no-store',headers:pin?{'x-pin':pin}:{}}).then(function(r){
+    if(r.status===401||r.status===429)return r.json().catch(function(){return{}}).then(function(j){
+      setPin('');
+      if(r.status===429||j.error==='locked')askPin('محاولات غلط كتير. استنى ربع ساعة وجرب تاني، أو اكتب «كود» على واتساب باشكاتب عشان يوصلك كود جديد.',true);
+      else if(j.error==='wrong')askPin('الكود مش صح. باقي '+j.left+' محاولات.');
+      else askPin('');
+    });
+    if(!r.ok)throw new Error('http '+r.status);
+    return r.json().then(function(d){if(pin&&keep)setPin(pin);show(d)});
+  }).catch(function(){msg.textContent='الرابط ده مش شغال. اكتب «كشف» على واتساب باشكاتب عشان يوصلك الرابط الصحيح.'});
+}
+load(getPin(),true);
 })();
 </script>
 </body>
