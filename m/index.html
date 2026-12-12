@@ -81,6 +81,8 @@ nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px s
 nav.tabs button{background:none;border:0;color:var(--mut);font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 6px;min-width:56px}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--navy);font-weight:600}
+nav.tabs button{position:relative}nav.tabs button i.bd{position:absolute;top:0;left:50%;margin-left:6px;background:var(--red);color:#fff;font-style:normal;font-size:10.5px;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.qa{padding:12px 13px;border-top:1px solid var(--line)}.qa:first-child{border-top:0}.qa p{margin:0 0 8px;line-height:1.7}.qa textarea{min-height:64px;margin-bottom:8px}.qa .ans{background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px;line-height:1.7}.qa small{color:var(--mut);font-size:12px}
 nav.tabs button.plus span{background:var(--teal);color:var(--navy);width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;margin-top:-18px;box-shadow:0 4px 10px rgba(0,0,0,.15)}
 #msg{max-width:420px;margin:60px auto;text-align:center;color:var(--mut);padding:0 16px}
 form.pin{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;text-align:right}
@@ -130,14 +132,42 @@ function api(op,data){return fetch(API,{method:'POST',headers:{'content-type':'a
 function reload(then){return fetch(API+'?t='+tok,{cache:'no-store',headers:{'x-pin':PIN}}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){D=d;if(then)then();render()})}
 
 // ---------------------------------------------------------------- views
-var ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8"/>',stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8" fill="none" stroke="currentColor" stroke-width="1.8"/>',acc:'<path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8"/>',rep:'<path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2" fill="none" stroke="currentColor" stroke-width="1.8"/>'};
+var ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8"/>',stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8" fill="none" stroke="currentColor" stroke-width="1.8"/>',acc:'<path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8"/>',rep:'<path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2" fill="none" stroke="currentColor" stroke-width="1.8"/>',q:'<path d="M4 5h16v11H9l-5 4z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5 M12 14.6v.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'};
+function notes(){return D.notes||[]}
+function openQ(){return notes().filter(function(n){return n.kind==='question'&&n.status==='open'})}
+function newReplies(){return notes().filter(function(n){return n.kind==='note'&&n.reply&&!n.reply_seen_at})}
 function nav(){var n=$('nav');n.innerHTML='';n.hidden=false;
-  [['home','الرئيسية'],['stock','المخازن'],['add','حركة'],['acc','الحسابات'],['rep','التقرير']].forEach(function(x){
+  var qn=openQ().length+newReplies().length;
+  [['home','الرئيسية'],['stock','المخازن'],['add','حركة'],['acc','الحسابات'],['rep','التقرير'],['q','أسئلة']].forEach(function(x){
     var b=el('button',{cls:(VIEW===x[0]?'on ':'')+(x[0]==='add'?'plus':''),onclick:function(){go(x[0])}});
     if(x[0]==='add')b.appendChild(el('span',{text:'+'}));else b.innerHTML='<svg viewBox="0 0 24 24">'+ICON[x[0]]+'</svg>';
+    if(x[0]==='q'&&qn)b.appendChild(el('i',{cls:'bd',text:String(qn)}));
     b.appendChild(el('div',{text:x[1]}));n.appendChild(b)})}
 function go(v,sub){VIEW=v;SUB=sub||{};window.scrollTo(0,0);render()}
-function render(){nav();var m=$('app');m.innerHTML='';({home:vHome,stock:vStock,add:vAdd,acc:vAcc,rep:vRep,log:vLog,set:vSet,stmt:vStmt})[VIEW](m)}
+function render(){nav();var m=$('app');m.innerHTML='';({home:vHome,stock:vStock,add:vAdd,acc:vAcc,rep:vRep,log:vLog,set:vSet,stmt:vStmt,q:vQ})[VIEW](m)}
+
+// questions from the Bashkateb team, and messages to the team
+function vQ(m){
+  m.appendChild(el('h1',{text:'أسئلة ورسايل'}));
+  var oq=openQ();
+  var c1=card(oq.length?'أسئلة لحضرتك ('+oq.length+')':'أسئلة لحضرتك');
+  if(!oq.length)c1.appendChild(el('p',{cls:'hint',style:'padding:0 13px 12px',text:'مفيش أسئلة مستنياك دلوقتي.'}));
+  oq.forEach(function(q){
+    var ta=el('textarea',{placeholder:'اكتب إجابتك هنا…'});var st=el('small');
+    var bt=el('button',{cls:'btn s',text:'إرسال',onclick:function(){var v=ta.value.trim();if(!v){st.textContent='اكتب الإجابة الأول';return}bt.disabled=true;st.textContent='…';api('answer',{id:q.id,answer:v}).then(function(){return reload()}).catch(function(e){bt.disabled=false;st.textContent=e.message})}});
+    c1.appendChild(el('div',{cls:'qa'},[el('p',{text:q.body}),ta,el('div',{style:'display:flex;gap:10px;align-items:center'},[bt,st])]))});
+  c1.appendChild(el('p',{cls:'hint',style:'padding:0 13px 12px',text:'وتقدر تجاوب فويس أو كتابة على واتساب باشكاتب، والإجابة هتتسجل هنا لوحدها.'}));
+  m.appendChild(c1);
+  var c2=card('رسالة لفريق باشكاتب');var ta2=el('textarea',{placeholder:'عايز تضيف صنف، تعدّل حاجة، أو عندك سؤال؟ اكتبه هنا'});var st2=el('small');
+  var b2=el('button',{cls:'btn s',text:'إرسال',onclick:function(){var v=ta2.value.trim();if(!v){st2.textContent='اكتب رسالتك الأول';return}b2.disabled=true;st2.textContent='…';api('note',{body:v}).then(function(){return reload()}).catch(function(e){b2.disabled=false;st2.textContent=e.message})}});
+  c2.appendChild(el('div',{cls:'qa'},[ta2,el('div',{style:'display:flex;gap:10px;align-items:center'},[b2,st2])]));m.appendChild(c2);
+  var ns=notes().filter(function(n){return n.kind==='note'});
+  if(ns.length){var c3=card('رسايلك وردود الفريق');ns.slice(0,40).forEach(function(n){
+    c3.appendChild(el('div',{cls:'qa'},[el('small',{text:dmy(String(n.created_at).slice(0,10))+(n.source==='voice'?' · فويس':n.source==='app'?' · من البرنامج':' · واتساب')}),el('p',{text:n.body}),n.reply?el('div',{cls:'ans'},[el('b',{text:'رد فريق باشكاتب: '}),n.reply]):el('span',{cls:'tag a',text:'لسه بنراجعها'})]))});m.appendChild(c3)}
+  var aq=notes().filter(function(n){return n.kind==='question'&&n.status!=='open'});
+  if(aq.length){var c4=card('أسئلة جاوبت عليها');aq.slice(0,40).forEach(function(q){c4.appendChild(el('div',{cls:'qa'},[el('p',{text:q.body}),el('div',{cls:'ans',text:q.answer||''})]))});m.appendChild(c4)}
+  if(newReplies().length)api('seen',{}).then(function(){notes().forEach(function(n){if(n.kind==='note'&&n.reply&&!n.reply_seen_at)n.reply_seen_at='now'})}).catch(function(){});
+}
 
 function curMonth(){return D.months.find(function(x){return x.month===D.today.slice(0,7)})||{sales:0,sale_returns:0,net:0,collections:0,expenses_total:0,net_sales:0}}
 function vHome(m){
@@ -145,6 +175,8 @@ function vHome(m){
   m.appendChild(el('h1',{text:'الشهر ده – '+monName(D.today.slice(0,7))}));
   var owed=D.parties.filter(function(p){return p.kind==='customer'}).reduce(function(a,p){var b=bal(p.id);return a+(b>0?b:0)},0);
   m.appendChild(el('div',{cls:'kpis'},[kpi('صافي المبيعات',c.net_sales),kpi('التحصيلات',c.collections),kpi('المصروفات',c.expenses_total),kpi('صافي الربح',c.net,c.net<0?'r':'g'),kpi('فلوس عند العملاء',owed,'r'),kpi('رصيد العربية',vehicleQty()+' وحدة')]));
+  var oq=openQ(),nr=newReplies();
+  if(oq.length||nr.length){var cq=card(oq.length?'عندنا '+(oq.length===1?'سؤال':oq.length===2?'سؤالين':oq.length+' أسئلة')+' لحضرتك':'وصلك رد من فريق باشكاتب',el('button',{cls:'btn t s',text:'افتح',onclick:function(){go('q')}}));cq.appendChild(el('p',{cls:'hint',style:'padding:0 13px 12px',text:oq.length?'إجاباتك بتساعدنا نظبط البرنامج على شغلك. جاوب من هنا أو فويس على واتساب.':'اضغط «افتح» علشان تشوف الرد.'}));m.appendChild(cq)}
   // alerts
   var al=[];
   D.stock.forEach(function(s){if(s.qty<-1e-6)al.push([item(s.item_id).name+' – '+loc(s.location_id).name,'بالسالب '+fmt(s.qty),'r'])});
