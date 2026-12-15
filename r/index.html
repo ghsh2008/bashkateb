@@ -175,7 +175,10 @@ function flush(){var q=queue();if(!q.length||FLUSHING)return Promise.resolve();F
   .catch(function(e){FLUSHING=false;if(!e.server){ONLINE=false;render()}})}
 // Record a take or a payment: on the device first, then to the server.
 // Offline mode was removed (15 Dec 2026): every movement goes straight to the server; if there is no internet it is not saved and the page says so.
-function record(it,ok,fail){var u=uid();it.client_uid=u;call(it.type==='pay'?'pay':'take',it).then(function(d){setBase(d);render();ok(u)}).catch(function(e){if(!e.server){ONLINE=false;render()}fail(e.server?e.message:'مفيش نت، والحركة ما اتسجلتش. اتأكد من النت ودوس «سجّل» تاني.')})}
+// Temporary trace (15 Dec 2026): each step of recording is sent as a URL so it shows in the server request log; carries no names or PIN.
+function diag(step,x){try{fetch(API+'?diag=n7|'+encodeURIComponent(step+'|'+(x||'')).slice(0,300),{method:'POST',body:'{}',keepalive:true}).catch(function(){})}catch(e){}}
+window.addEventListener('error',function(e){diag('jserr',(e.message||'')+' @'+(e.lineno||''))});
+function record(it,ok,fail){diag('send',it.type+' c'+it.card_id+' q'+(it.qty||it.amount)+' d'+it.date);var ok0=ok,fail0=fail;ok=function(u){diag('ok','');ok0(u)};fail=function(m){diag('fail',m);fail0(m)};var u=uid();it.client_uid=u;call(it.type==='pay'?'pay':'take',it).then(function(d){setBase(d);render();ok(u)}).catch(function(e){if(!e.server){ONLINE=false;render()}fail(e.server?e.message:'مفيش نت، والحركة ما اتسجلتش. اتأكد من النت ودوس «سجّل» تاني.')})}
 function reload(m){return fetch(API+'?t='+tok+(m?'&m='+m:''),{cache:'no-store',headers:{'x-pin':PIN}}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){MONTH=m||'';setBase(d);render();return flush()})}
 // In-page dialogs: window.confirm / alert are silent in some in-app browsers (WhatsApp, Facebook), so nothing would happen.
 function ask(msg,yes,no,onYes){var bg=el('div',{cls:'sheet',style:'align-items:center;z-index:80'});var box=el('div',{style:'border-radius:16px;max-width:420px;margin:0 16px'},[el('p',{style:'font-size:16px;line-height:1.8;margin:4px 0 14px;white-space:pre-line',text:msg}),el('div',{cls:'row2'},[el('button',{cls:'btn',type:'button',text:yes,onclick:function(){bg.remove();onYes()}}),no?el('button',{cls:'btn o',type:'button',text:no,onclick:function(){bg.remove()}}):null])]);if(!no)box.lastChild.style.gridTemplateColumns='1fr';bg.appendChild(box);document.body.appendChild(bg)}
@@ -218,7 +221,7 @@ function hm(iso){try{return new Date(iso).toLocaleTimeString('ar-EG',{hour:'nume
 
 function render(){
   var app=$('app');app.innerHTML='';
-  $('sb').textContent=(D.place?D.place+' · ':'')+monName(D.month)+' · ن6';
+  $('sb').textContent=(D.place?D.place+' · ':'')+monName(D.month)+' · ن7';
   var nav=$('nav');nav.hidden=false;nav.innerHTML='';
   [['cards','البطاقات','M4 6h16v12H4z M4 10h16'],['plus','صرف',''],['day','صرف اليوم','M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18'],['report','تقرير','M5 19V9 M12 19V5 M19 19v-7']].forEach(function(t){
     var b=el('button',{cls:(VIEW===t[0]?'on ':'')+(t[0]==='plus'?'plus':''),type:'button'});
@@ -319,7 +322,7 @@ function pickCard(f,id,onPick){
   return st;
 }
 
-function takeSheet(id){
+function takeSheet(id){diag('open',id||'');
   if(!current()){reload('').then(function(){takeSheet(id)}).catch(needNet);return}
   var f=el('form');var er=el('div');f.appendChild(er);
   var unit='bread';
@@ -339,9 +342,9 @@ function takeSheet(id){
   setU('bread');
   var sb=el('button',{cls:'btn',type:'submit',text:'سجّل'});f.appendChild(sb);
   var s=sheet('صرف عيش أو دقيق',f);
-  f.onsubmit=function(e){e.preventDefault();er.innerHTML='';var v=dec(n.value),c=st.c;
+  f.onsubmit=function(e){e.preventDefault();er.innerHTML='';var v=dec(n.value),c=st.c;diag('submit','c'+(c?c.id:'-')+' v='+n.value+' u='+unit+' d='+dt.value);
     if(!c){er.appendChild(el('div',{cls:'err',text:'اختار البطاقة من القايمة'}));return}
-    if(!(v>0)||(unit==='bread'&&v!==Math.floor(v))){er.appendChild(el('div',{cls:'err',text:unit==='flour'?'اكتب عدد الكيلو':'اكتب عدد الأرغفة (رقم صحيح)'}));return}
+    if(!(v>0)||(unit==='bread'&&v!==Math.floor(v))){diag('badqty',n.value);er.appendChild(el('div',{cls:'err',text:unit==='flour'?'اكتب عدد الكيلو':'اكتب عدد الأرغفة (رقم صحيح)'}));return}
     var lv=unit==='flour'?v*(D.flour_rate||15):v;
     var go=function(){var nm=c.serial+' '+c.name;sb.disabled=true;sb.textContent='جاري التسجيل…';
     record({type:'take',card_id:c.id,unit:unit,qty:v,credit:cr.checked,date:dt.value},function(u){
