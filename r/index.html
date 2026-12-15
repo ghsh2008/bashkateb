@@ -218,7 +218,7 @@ function hm(iso){try{return new Date(iso).toLocaleTimeString('ar-EG',{hour:'nume
 
 function render(){
   var app=$('app');app.innerHTML='';
-  $('sb').textContent=(D.place?D.place+' · ':'')+monName(D.month);
+  $('sb').textContent=(D.place?D.place+' · ':'')+monName(D.month)+' · ن6';
   var nav=$('nav');nav.hidden=false;nav.innerHTML='';
   [['cards','البطاقات','M4 6h16v12H4z M4 10h16'],['plus','صرف',''],['day','صرف اليوم','M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18'],['report','تقرير','M5 19V9 M12 19V5 M19 19v-7']].forEach(function(t){
     var b=el('button',{cls:(VIEW===t[0]?'on ':'')+(t[0]==='plus'?'plus':''),type:'button'});
