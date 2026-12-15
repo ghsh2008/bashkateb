@@ -174,7 +174,10 @@ function flush(){var q=queue();if(!q.length||FLUSHING)return Promise.resolve();F
 // Record a take or a payment: on the device first, then to the server.
 function record(it){var u=uid();it.client_uid=u;it.at=new Date().toISOString();var q=queue();q.push(it);setQueue(q);derive();render();flush();return u}
 function reload(m){return fetch(API+'?t='+tok+(m?'&m='+m:''),{cache:'no-store',headers:{'x-pin':PIN}}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){MONTH=m||'';setBase(d);render();return flush()})}
-function needNet(){alert('الحاجة دي محتاجة نت. سجّل الصرف عادي، وده اعمله لما النت يرجع.')}
+// In-page dialogs: window.confirm / alert are silent in some in-app browsers (WhatsApp, Facebook), so nothing would happen.
+function ask(msg,yes,no,onYes){var bg=el('div',{cls:'sheet',style:'align-items:center;z-index:80'});var box=el('div',{style:'border-radius:16px;max-width:420px;margin:0 16px'},[el('p',{style:'font-size:16px;line-height:1.8;margin:4px 0 14px;white-space:pre-line',text:msg}),el('div',{cls:'row2'},[el('button',{cls:'btn',type:'button',text:yes,onclick:function(){bg.remove();onYes()}}),no?el('button',{cls:'btn o',type:'button',text:no,onclick:function(){bg.remove()}}):null])]);if(!no)box.lastChild.style.gridTemplateColumns='1fr';bg.appendChild(box);document.body.appendChild(bg)}
+function tell(msg){ask(msg,'تمام',null,function(){})}
+function needNet(){tell('الحاجة دي محتاجة نت. سجّل الصرف عادي، وده اعمله لما النت يرجع.')}
 function toast(t){var x=el('div',{cls:'ok',style:'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:pre-line',text:t});document.body.appendChild(x);setTimeout(function(){x.remove()},2600)}
 
 // ------------------------------------------------ receipts and statements (print on any printer, or send from his own WhatsApp)
@@ -293,11 +296,11 @@ function detail(id){
   var s=sheet(x.serial+' · '+x.name,b);
 }
 
-function voidMove(m,after){
-  if(!confirm('امسح '+moveTxt(m)+' يوم '+dm(m.move_date)+'؟'))return;
+function voidMove(m,after){ask('امسح '+moveTxt(m)+' يوم '+dm(m.move_date)+'؟','امسح','لا',function(){doVoid(m,after)})}
+function doVoid(m,after){
   if(m.pending){setQueue(queue().filter(function(x){return x.client_uid!==m.client_uid}));derive();render();after();toast('اتمسح ✓');return}
   if(!ONLINE)return needNet();
-  call('void',m.id?{move_id:m.id}:{client_uid:m.client_uid}).then(function(d){setBase(d);render();after();toast('اتمسح ✓')}).catch(function(e){if(e.server)alert(e.message);else{ONLINE=false;needNet();render()}})}
+  call('void',m.id?{move_id:m.id}:{client_uid:m.client_uid}).then(function(d){setBase(d);render();after();toast('اتمسح ✓')}).catch(function(e){if(e.server)tell(e.message);else{ONLINE=false;needNet();render()}})}
 
 function pickCard(f,id,onPick){
   var who=el('input',{type:'search',placeholder:'رقم البطاقة أو الاسم',autocomplete:'off'});
@@ -337,10 +340,10 @@ function takeSheet(id){
     if(!c){er.appendChild(el('div',{cls:'err',text:'اختار البطاقة من القايمة'}));return}
     if(!(v>0)||(unit==='bread'&&v!==Math.floor(v))){er.appendChild(el('div',{cls:'err',text:unit==='flour'?'اكتب عدد الكيلو':'اكتب عدد الأرغفة (رقم صحيح)'}));return}
     var lv=unit==='flour'?v*(D.flour_rate||15):v;
-    if(c.remaining-lv<0&&!confirm('البطاقة دي فاضلها '+fmt(Math.max(0,c.remaining))+' رغيف بس. لو سجلت هيبقى عليه '+fmt(lv-c.remaining)+' رغيف. أسجّل؟'))return;
-    var nm=c.serial+' '+c.name;
+    var go=function(){var nm=c.serial+' '+c.name;
     var u=record({type:'take',card_id:c.id,unit:unit,qty:v,credit:cr.checked,date:dt.value});
     s.remove();var c2=card(c.id);afterRecord('✓ '+nm+': '+(unit==='flour'?fmt(v)+' كيلو دقيق':fmt(v)+' رغيف')+(cr.checked?' آجل':'')+'\n'+balTxt(c2?c2.remaining:0)+(!ONLINE?' (اتحفظ على الموبايل)':''),u)};
+    if(c.remaining-lv<0)ask('البطاقة دي فاضلها '+fmt(Math.max(0,c.remaining))+' رغيف بس.\nلو سجلت هيبقى عليه '+fmt(lv-c.remaining)+' رغيف. أسجّل؟','أيوه سجّل','لا',go);else go()};
 }
 
 function paySheet(id){
@@ -355,9 +358,9 @@ function paySheet(id){
   f.onsubmit=function(e){e.preventDefault();er.innerHTML='';var v=dec(a.value),c=st.c;
     if(!c){er.appendChild(el('div',{cls:'err',text:'اختار البطاقة من القايمة'}));return}
     if(!(v>0)){er.appendChild(el('div',{cls:'err',text:'اكتب المبلغ'}));return}
-    if(v>(c.debt||0)+0.004&&!confirm('ده أكتر من اللي عليه ('+fmt(Math.max(0,c.debt||0))+' ج). الزيادة هتتسجل ليه عندك. أسجّل؟'))return;
-    var nm=c.serial+' '+c.name;var u=record({type:'pay',card_id:c.id,amount:r2(v),date:dt.value});s.remove();var c2=card(c.id);
+    var go=function(){var nm=c.serial+' '+c.name;var u=record({type:'pay',card_id:c.id,amount:r2(v),date:dt.value});s.remove();var c2=card(c.id);
     afterRecord('✓ '+nm+' دفع '+fmt(v)+' ج\n'+((c2&&c2.debt>0.004)?'باقي عليه '+fmt(c2.debt)+' ج':'حسابه خالص'),u)};
+    if(v>(c.debt||0)+0.004)ask('ده أكتر من اللي عليه ('+fmt(Math.max(0,c.debt||0))+' ج).\nالزيادة هتتسجل ليه عندك. أسجّل؟','أيوه سجّل','لا',go);else go()};
 }
 
 function cardSheet(id){
@@ -370,15 +373,16 @@ function cardSheet(id){
   var op=Math.abs(x?x.opening:0);
   var ov=el('input',{type:'tel',inputmode:'numeric',value:op||''});
   var od=el('select',{},[el('option',{value:'1',text:'له (الفرن مديون له بعيش)'}),el('option',{value:'-1',text:'عليه (خد زيادة)'})]);od.value=x&&x.opening<0?'-1':'1';
-  [el('div',{cls:'row2'},[lab('رقم المسلسل',se),lab('عدد الأفراد',pe)]),lab('الاسم',nm),lab('حصة الشهر بالرغيف (لو مختلفة)',qo),el('div',{cls:'row2'},[lab('الرصيد من الدفتر قبل '+monName(D.start_month.slice(0,7)),ov),lab('النوع',od)])].forEach(function(z){f.appendChild(z)});
+  var odb=el('input',{type:'tel',inputmode:'decimal',value:x&&x.opening_debt?x.opening_debt:'',placeholder:'0'});
+  [el('div',{cls:'row2'},[lab('رقم المسلسل',se),lab('عدد الأفراد',pe)]),lab('الاسم',nm),lab('حصة الشهر بالرغيف (لو مختلفة)',qo),el('div',{cls:'row2'},[lab('الرصيد من الدفتر قبل '+monName(D.start_month.slice(0,7)),ov),lab('النوع',od)]),lab('💰 فلوس قديمة عليه (آجل قبل البرنامج) بالجنيه',odb)].forEach(function(z){f.appendChild(z)});
   var clr=null;
   if(x&&x.review){clr=el('input',{type:'checkbox',id:'clr',style:'width:20px;height:20px;margin:0'});f.appendChild(el('label',{style:'display:flex;gap:6px;align-items:center;margin-bottom:10px;font-size:14px','for':'clr'},[clr,el('span',{text:'راجعت البطاقة دي على الدفتر وهي مظبوطة (يشيل علامة ⚠️)'})]));f.insertBefore(el('div',{cls:'err',style:'background:#FEF5E7;color:#B7791F',text:'⚠️ '+x.review+' (المكتوب: '+(x.opening_note||'-')+')'}),f.children[1])}
   var sb=el('button',{cls:'btn',type:'submit',text:'حفظ'});f.appendChild(sb);
-  if(x)f.appendChild(el('button',{cls:'btn o',type:'button',style:'margin-top:8px;color:#C0392B',text:'إلغاء البطاقة دي',onclick:function(){if(!confirm('إلغاء بطاقة '+x.serial+' '+x.name+'؟ مش هتظهر في القايمة تاني.'))return;call('card_remove',{id:x.id}).then(function(d){setBase(d);s.remove();render();toast('اتلغت ✓')}).catch(function(e){alert(e.server?e.message:'محتاج نت')})}}));
+  if(x)f.appendChild(el('button',{cls:'btn o',type:'button',style:'margin-top:8px;color:#C0392B',text:'إلغاء البطاقة دي',onclick:function(){ask('إلغاء بطاقة '+x.serial+' '+x.name+'؟ مش هتظهر في القايمة تاني.','إلغيها','لا',function(){call('card_remove',{id:x.id}).then(function(d){setBase(d);s.remove();render();toast('اتلغت ✓')}).catch(function(e){tell(e.server?e.message:'محتاج نت')})})}}));
   var s=sheet(x?'تعديل بطاقة '+x.serial:'بطاقة جديدة',f);
   f.onsubmit=function(e){e.preventDefault();er.innerHTML='';sb.disabled=true;
     var o=int(ov.value);o=isNaN(o)?0:Math.abs(o)*Number(od.value);
-    call('card_save',{id:x?x.id:null,serial:int(se.value),name:nm.value,persons:pe.value===''?'':int(pe.value),quota_override:qo.value===''?'':int(qo.value),opening:o,clear_review:clr?clr.checked:false}).then(function(d){setBase(d);s.remove();render();toast('اتحفظ ✓')}).catch(function(z){er.appendChild(el('div',{cls:'err',text:z.server?z.message:'محتاج نت'}));sb.disabled=false})};
+    call('card_save',{id:x?x.id:null,serial:int(se.value),name:nm.value,persons:pe.value===''?'':int(pe.value),quota_override:qo.value===''?'':int(qo.value),opening:o,opening_debt:odb.value===''?0:dec(odb.value),clear_review:clr?clr.checked:false}).then(function(d){setBase(d);s.remove();render();toast('اتحفظ ✓')}).catch(function(z){er.appendChild(el('div',{cls:'err',text:z.server?z.message:'محتاج نت'}));sb.disabled=false})};
 }
 
 function viewDay(app){
