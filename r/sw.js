@@ -1,6 +1,6 @@
 // Bashkateb ration-bread page (/r/): keeps the page itself on the device so it opens without internet.
 // The data is not cached here (the page keeps its own last copy); only the page, the logo and the font files.
-const C = 'bk-bread-v4';
+const C = 'bk-bread-v5';
 const SHELL = ['/r/', '/r/index.html', '/assets/bashkateb-mark.svg', '/favicon.ico'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('bk-bread-') && k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
