@@ -97,7 +97,17 @@ form.pin .keep input{width:auto;margin:0}
 .pl{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
 .pl.t{font-weight:700;color:var(--navy);border-bottom:0}
 .pl.big{background:var(--navy);color:#fff;border-radius:10px;padding:8px 10px;margin-top:6px}
-@media print{header,nav.tabs,.np{display:none!important}body{padding:0;background:#fff}.card{border:0}}
+@media print{header,nav.tabs,.np{display:none!important}body{padding:0;background:#fff}.card{border:0}html{background:#fff!important}body.printing>*:not(#printArea){display:none!important}#printArea{display:block!important}}
+#printArea{display:none}
+.doc{font-family:var(--f);color:#111;max-width:180mm;margin:0 auto;padding:6mm 4mm;font-size:14px;line-height:1.7}
+.doc .h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0A2D6B;padding-bottom:3mm;margin-bottom:4mm}
+.doc .h b{font-size:20px;color:#0A2D6B;display:block}.doc .h small{color:#555}
+.doc .t{font-size:17px;font-weight:700;color:#0A2D6B;margin:2mm 0}
+.doc table{width:100%;border-collapse:collapse;font-size:13px;margin:3mm 0}.doc th{background:#EEF3F8;color:#0A2D6B;padding:2mm;text-align:right;border:1px solid #ccd}.doc td{padding:1.6mm 2mm;border:1px solid #ccd}
+.doc .n{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.doc .tot{display:flex;justify-content:space-between;border-top:1px dashed #999;padding:1.5mm 0}.doc .tot.big{font-weight:700;font-size:16px;border-top:2px solid #0A2D6B}
+.doc .ft{margin-top:6mm;color:#777;font-size:11px;text-align:center;border-top:1px solid #ddd;padding-top:2mm}
+.share{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 
 input[type=search]{-webkit-appearance:none}
 </style>
@@ -162,10 +172,40 @@ function flush(){var q=queue();if(!q.length||FLUSHING)return Promise.resolve();F
   return call('takes',{items:q}).then(function(d){var sent={};q.forEach(function(x){sent[x.client_uid]=1});setQueue(queue().filter(function(x){return !sent[x.client_uid]}));setBase(d);FLUSHING=false;render();if(queue().length)return flush()})
   .catch(function(e){FLUSHING=false;if(!e.server){ONLINE=false;render()}})}
 // Record a take or a payment: on the device first, then to the server.
-function record(it){it.client_uid=uid();it.at=new Date().toISOString();var q=queue();q.push(it);setQueue(q);derive();render();flush()}
+function record(it){var u=uid();it.client_uid=u;it.at=new Date().toISOString();var q=queue();q.push(it);setQueue(q);derive();render();flush();return u}
 function reload(m){return fetch(API+'?t='+tok+(m?'&m='+m:''),{cache:'no-store',headers:{'x-pin':PIN}}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){MONTH=m||'';setBase(d);render();return flush()})}
 function needNet(){alert('الحاجة دي محتاجة نت. سجّل الصرف عادي، وده اعمله لما النت يرجع.')}
 function toast(t){var x=el('div',{cls:'ok',style:'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.12);white-space:pre-line',text:t});document.body.appendChild(x);setTimeout(function(){x.remove()},2600)}
+
+// ------------------------------------------------ receipts and statements (print on any printer, or send from his own WhatsApp)
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function dmy(d){return Number(d.slice(8,10))+'/'+Number(d.slice(5,7))+'/'+d.slice(0,4)}
+function head(title){return '<div class="h"><div><b>'+esc(D.name)+'</b><small>'+esc(D.place||'')+'</small></div><div style="text-align:left"><div class="t">'+title+'</div><small>اتطبع '+dmy(localToday())+' '+esc(hm(new Date().toISOString()))+'</small></div></div>'}
+function cardLine(c){return '<div><b>بطاقة '+c.serial+' · '+esc(c.name)+'</b>'+(c.persons?' — '+c.persons+' أفراد، حصة الشهر '+fmt(c.quota)+' رغيف':'')+'</div>'}
+function nowLines(c){var d=c.debt||0;return '<div class="tot big"><span>الباقي من حصة '+esc(monName(D.month))+'</span><span>'+esc(balTxt2(c.remaining))+'</span></div><div class="tot big"><span>الآجل</span><span>'+(d>0.004?'عليه '+fmt(d)+' جنيه':d<-0.004?'ليه '+fmt(-d)+' جنيه':'خالص')+'</span></div>'}
+var FT='<div class="ft">باشكاتب · bashkateb.net</div>';
+function receiptHtml(m,c){return '<div class="doc">'+head(m.kind==='pay'?'إيصال دفع':'إيصال صرف')+cardLine(c)+'<table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr><tr><td>'+dmy(m.move_date)+'</td><td>'+esc(m.kind==='pay'?'دفع من حساب الآجل':qtyTxt(m)+(m.on_credit?' (آجل)':' (كاش)'))+'</td><td>'+(m.kind==='pay'||m.on_credit?fmt(m.amount)+' جنيه':'-')+'</td></tr></table>'+nowLines(c)+FT+'</div>'}
+function receiptText(m,c){var d=c.debt||0;return D.name+'\n'+(m.kind==='pay'?'إيصال دفع':'إيصال صرف')+' — '+dmy(m.move_date)+'\nبطاقة '+c.serial+' · '+c.name+'\n'+(m.kind==='pay'?'دفع '+fmt(m.amount)+' جنيه':qtyTxt(m)+(m.on_credit?' آجل ('+fmt(m.amount)+' ج)':''))+'\n'+balTxt2(c.remaining)+' من حصة '+monName(D.month)+(d>0.004?'\nعليه آجل '+fmt(d)+' جنيه':'')}
+// The month for one card, oldest first, with what was left after each movement.
+function statementRows(c){var mv=D.moves.filter(function(m){return m.card_id===c.id}).slice().sort(function(a,b){return a.move_date<b.move_date?-1:a.move_date>b.move_date?1:String(a.created_at||'')<String(b.created_at||'')?-1:1});
+  var left=c.carried+c.credit+c.adjust,cr=0,pd=0;mv.forEach(function(m){if(m.kind==='pay')pd+=Number(m.amount);else if(m.on_credit)cr+=Number(m.amount)});
+  var debt=r2((c.debt||0)-cr+pd);var open=debt;
+  var rows=mv.map(function(m){if(m.kind==='pay')debt=r2(debt-Number(m.amount));else{left=r2(left-Number(m.loaves!=null?m.loaves:m.qty));if(m.on_credit)debt=r2(debt+Number(m.amount))}return{m:m,left:left,debt:debt}});
+  return{rows:rows,open:open}}
+function statementHtml(c){var s=statementRows(c);var h='<div class="doc">'+head('كشف حساب '+esc(monName(D.month)))+cardLine(c)+
+  '<div class="tot"><span>مرحّل من قبل الشهر</span><span>'+carTxt(c.carried)+' رغيف</span></div><div class="tot"><span>حصة الشهر</span><span>'+fmt(c.credit)+' رغيف</span></div><div class="tot"><span>آجل من قبل الشهر</span><span>'+fmt(s.open)+' ج</span></div>'+
+  '<table><tr><th>التاريخ</th><th>البيان</th><th>الآجل</th><th>الباقي (رغيف)</th><th>عليه آجل</th></tr>'+
+  (s.rows.length?s.rows.map(function(x){var m=x.m;return '<tr><td>'+dmy(m.move_date)+'</td><td>'+esc(m.kind==='pay'?'دفع':qtyTxt(m)+(m.on_credit?' آجل':''))+'</td><td class="n">'+(m.kind==='pay'?'- '+fmt(m.amount):m.on_credit?fmt(m.amount):'')+'</td><td class="n">'+fmt(x.left)+'</td><td class="n">'+fmt(x.debt)+'</td></tr>'}).join(''):'<tr><td colspan="5">مفيش حركات الشهر ده</td></tr>')+
+  '</table>'+nowLines(c)+FT+'</div>';return h}
+function statementText(c){var s=statementRows(c),d=c.debt||0;return D.name+'\nكشف حساب '+monName(D.month)+'\nبطاقة '+c.serial+' · '+c.name+'\nمرحّل: '+carTxt(c.carried)+' رغيف · حصة الشهر: '+fmt(c.credit)+'\n'+s.rows.map(function(x){var m=x.m;return dm(m.move_date)+': '+(m.kind==='pay'?'دفع '+fmt(m.amount)+' ج':qtyTxt(m)+(m.on_credit?' آجل':''))}).join('\n')+'\n— '+balTxt2(c.remaining)+(d>0.004?'\n— عليه آجل '+fmt(d)+' جنيه':'')}
+function printHtml(h){var a=document.getElementById('printArea');if(!a){a=el('div',{id:'printArea'});document.body.appendChild(a)}a.innerHTML=h;document.body.classList.add('printing');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('printing')},500)},100)}
+function sendWa(t){location.href='https://wa.me/?text='+encodeURIComponent(t)}
+function docSheet(title,html,text){var pv=el('div',{style:'border:1px solid #E1E8F0;border-radius:12px;overflow:auto;max-height:52vh;background:#fff'});pv.innerHTML=html;
+  var b=el('div',{},[pv,el('div',{cls:'share'},[el('button',{cls:'btn',type:'button',text:'🖨️ اطبع',onclick:function(){printHtml(html)}}),el('button',{cls:'btn t',type:'button',text:'💬 ابعت واتساب',onclick:function(){sendWa(text)}})])]);sheet(title,b)}
+function receipt(m){var c=card(m.card_id);if(c)docSheet('إيصال',receiptHtml(m,c),receiptText(m,c))}
+function statement(id){var c=card(id);if(c)docSheet('كشف حساب '+c.serial,statementHtml(c),statementText(c))}
+// After recording: a short bar with print / WhatsApp for that movement.
+function afterRecord(t,uid){var bar=el('div',{cls:'ok',style:'position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:10px;right:10px;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.15);display:flex;gap:8px;align-items:center;white-space:pre-line'},[el('span',{style:'flex:1',text:t}),el('button',{cls:'btn s',type:'button',text:'🧾 إيصال',onclick:function(){bar.remove();var m=D.moves.filter(function(x){return x.client_uid===uid})[0];if(m)receipt(m)}}),el('button',{cls:'btn o s',type:'button',text:'×',onclick:function(){bar.remove()}})]);document.body.appendChild(bar);setTimeout(function(){bar.remove()},8000)}
 function sheet(title,body){var inner=el('div',{},[el('button',{cls:'x',type:'button',text:'×',onclick:function(){s.remove()}}),el('h2',{text:title,style:'margin:4px 0 12px'}),body]);var s=el('div',{cls:'sheet',onclick:function(e){if(e.target===s)s.remove()}},[inner]);document.body.appendChild(s);return s}
 function lab(t,inp){return el('label',{cls:'f'},[el('span',{text:t}),inp])}
 function hm(iso){try{return new Date(iso).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
@@ -246,8 +286,9 @@ function detail(id){
   b.appendChild(el('h2',{text:'حركات الشهر ده',style:'margin:14px 0 6px'}));
   var l=el('div',{cls:'card list'});b.appendChild(l);
   if(!mv.length)l.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'لسه مفيش حركات الشهر ده'})]));
-  mv.forEach(function(m){l.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:dm(m.move_date)+(m.pending?' ⏳':'')}),el('small',{text:m.pending?'مستنية النت':m.source==='whatsapp'?'من الواتساب':'من البرنامج'})]),el('div',{},[el('b',{text:moveTxt(m)+'  '}),current()?el('button',{cls:'btn o s',type:'button',text:'امسح',onclick:function(){voidMove(m,function(){s.remove();detail(id)})}}):null])]))});
+  mv.forEach(function(m){l.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:dm(m.move_date)+(m.pending?' ⏳':'')}),el('small',{text:m.pending?'مستنية النت':m.source==='whatsapp'?'من الواتساب':'من البرنامج'})]),el('div',{},[el('b',{text:moveTxt(m)+'  '}),el('button',{cls:'btn o s',type:'button',text:'🧾',title:'إيصال',onclick:function(){receipt(m)}}),' ',current()?el('button',{cls:'btn o s',type:'button',text:'امسح',onclick:function(){voidMove(m,function(){s.remove();detail(id)})}}):null])]))});
   if(current())b.appendChild(el('div',{cls:'row2',style:'margin-top:12px'},[el('button',{cls:'btn',type:'button',text:'سجّل صرف',onclick:function(){s.remove();takeSheet(id)}}),el('button',{cls:'btn t',type:'button',text:'سجّل دفع',onclick:function(){s.remove();paySheet(id)}})]));
+  b.appendChild(el('button',{cls:'btn o',type:'button',style:'margin-top:8px',text:'📄 كشف حساب (اطبع / واتساب)',onclick:function(){statement(id)}}));
   if(current())b.appendChild(el('button',{cls:'btn o',type:'button',style:'margin-top:8px',text:'تعديل البطاقة',onclick:function(){if(!ONLINE)return needNet();s.remove();cardSheet(id)}}));
   var s=sheet(x.serial+' · '+x.name,b);
 }
@@ -298,8 +339,8 @@ function takeSheet(id){
     var lv=unit==='flour'?v*(D.flour_rate||15):v;
     if(c.remaining-lv<0&&!confirm('البطاقة دي فاضلها '+fmt(Math.max(0,c.remaining))+' رغيف بس. لو سجلت هيبقى عليه '+fmt(lv-c.remaining)+' رغيف. أسجّل؟'))return;
     var nm=c.serial+' '+c.name;
-    record({type:'take',card_id:c.id,unit:unit,qty:v,credit:cr.checked,date:dt.value});
-    s.remove();var c2=card(c.id);toast('✓ '+nm+': '+(unit==='flour'?fmt(v)+' كيلو دقيق':fmt(v)+' رغيف')+(cr.checked?' آجل':'')+'\n'+balTxt(c2?c2.remaining:0)+(!ONLINE?' (اتحفظ على الموبايل)':''))};
+    var u=record({type:'take',card_id:c.id,unit:unit,qty:v,credit:cr.checked,date:dt.value});
+    s.remove();var c2=card(c.id);afterRecord('✓ '+nm+': '+(unit==='flour'?fmt(v)+' كيلو دقيق':fmt(v)+' رغيف')+(cr.checked?' آجل':'')+'\n'+balTxt(c2?c2.remaining:0)+(!ONLINE?' (اتحفظ على الموبايل)':''),u)};
 }
 
 function paySheet(id){
@@ -315,8 +356,8 @@ function paySheet(id){
     if(!c){er.appendChild(el('div',{cls:'err',text:'اختار البطاقة من القايمة'}));return}
     if(!(v>0)){er.appendChild(el('div',{cls:'err',text:'اكتب المبلغ'}));return}
     if(v>(c.debt||0)+0.004&&!confirm('ده أكتر من اللي عليه ('+fmt(Math.max(0,c.debt||0))+' ج). الزيادة هتتسجل ليه عندك. أسجّل؟'))return;
-    var nm=c.serial+' '+c.name;record({type:'pay',card_id:c.id,amount:r2(v),date:dt.value});s.remove();var c2=card(c.id);
-    toast('✓ '+nm+' دفع '+fmt(v)+' ج\n'+((c2&&c2.debt>0.004)?'باقي عليه '+fmt(c2.debt)+' ج':'حسابه خالص'))};
+    var nm=c.serial+' '+c.name;var u=record({type:'pay',card_id:c.id,amount:r2(v),date:dt.value});s.remove();var c2=card(c.id);
+    afterRecord('✓ '+nm+' دفع '+fmt(v)+' ج\n'+((c2&&c2.debt>0.004)?'باقي عليه '+fmt(c2.debt)+' ج':'حسابه خالص'),u)};
 }
 
 function cardSheet(id){
