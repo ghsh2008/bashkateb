@@ -152,8 +152,8 @@ function getPin(){return ls('')||''}
 function setPin(p){ls('',p||null)}
 function queue(){try{return JSON.parse(ls(':q')||'[]')}catch(e){return []}}
 function setQueue(q){ls(':q',q.length?JSON.stringify(q):null)}
-function saveCache(){if(BASE&&getPin()&&BASE.month===BASE.today.slice(0,7))ls(':d',JSON.stringify(BASE))}
-function loadCache(){try{return JSON.parse(ls(':d')||'null')}catch(e){return null}}
+function saveCache(){}
+function loadCache(){ls(':d',null);return null}
 
 // Display data = last server copy + the movements still waiting on this device.
 function derive(){
@@ -174,7 +174,8 @@ function flush(){var q=queue();if(!q.length||FLUSHING)return Promise.resolve();F
   return call('takes',{items:q}).then(function(d){var sent={};q.forEach(function(x){sent[x.client_uid]=1});setQueue(queue().filter(function(x){return !sent[x.client_uid]}));setBase(d);FLUSHING=false;render();if(queue().length)return flush()})
   .catch(function(e){FLUSHING=false;if(!e.server){ONLINE=false;render()}})}
 // Record a take or a payment: on the device first, then to the server.
-function record(it){var u=uid();it.client_uid=u;it.at=new Date().toISOString();var q=queue();q.push(it);setQueue(q);derive();render();flush();return u}
+// Offline mode was removed (15 Dec 2026): every movement goes straight to the server; if there is no internet it is not saved and the page says so.
+function record(it,ok,fail){var u=uid();it.client_uid=u;call(it.type==='pay'?'pay':'take',it).then(function(d){setBase(d);render();ok(u)}).catch(function(e){if(!e.server){ONLINE=false;render()}fail(e.server?e.message:'مفيش نت، والحركة ما اتسجلتش. اتأكد من النت ودوس «سجّل» تاني.')})}
 function reload(m){return fetch(API+'?t='+tok+(m?'&m='+m:''),{cache:'no-store',headers:{'x-pin':PIN}}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){MONTH=m||'';setBase(d);render();return flush()})}
 // In-page dialogs: window.confirm / alert are silent in some in-app browsers (WhatsApp, Facebook), so nothing would happen.
 function ask(msg,yes,no,onYes){var bg=el('div',{cls:'sheet',style:'align-items:center;z-index:80'});var box=el('div',{style:'border-radius:16px;max-width:420px;margin:0 16px'},[el('p',{style:'font-size:16px;line-height:1.8;margin:4px 0 14px;white-space:pre-line',text:msg}),el('div',{cls:'row2'},[el('button',{cls:'btn',type:'button',text:yes,onclick:function(){bg.remove();onYes()}}),no?el('button',{cls:'btn o',type:'button',text:no,onclick:function(){bg.remove()}}):null])]);if(!no)box.lastChild.style.gridTemplateColumns='1fr';bg.appendChild(box);document.body.appendChild(bg)}
@@ -226,7 +227,7 @@ function render(){
     nav.appendChild(b)});
   var q=queue().length;
   if(!ONLINE||q)app.appendChild(el('div',{cls:'ok',style:'background:'+(ONLINE?'#E3F8FA;color:#0A2D6B':'#FEF5E7;color:#B7791F')},[
-    !ONLINE?'📴 مفيش نت دلوقتي. الأرقام دي من آخر تحديث الساعة '+hm(BASE.at)+'، وأي صرف تسجّله بيتحفظ على الموبايل. ':'',
+    !ONLINE?'📴 مفيش نت دلوقتي. البرنامج محتاج نت عشان يسجّل، والأرقام دي من آخر تحديث الساعة '+hm(BASE.at)+'. ':'',
     q?'⏳ '+q+' حركة متسجلة على الموبايل ومستنية تتبعت. ':'',
     el('a',{href:'#',text:'جرّب تاني',onclick:function(e){e.preventDefault();reload(MONTH).catch(function(){ONLINE=false;render()})}})]));
   if(!current())app.appendChild(el('div',{cls:'ok',style:'background:#FEF5E7;color:#B7791F'},['بتتفرج على '+monName(D.month)+'. ',el('a',{href:'#',text:'ارجع للشهر الحالي',onclick:function(e){e.preventDefault();reload('').catch(function(){needNet()})}})]));
@@ -342,9 +343,10 @@ function takeSheet(id){
     if(!c){er.appendChild(el('div',{cls:'err',text:'اختار البطاقة من القايمة'}));return}
     if(!(v>0)||(unit==='bread'&&v!==Math.floor(v))){er.appendChild(el('div',{cls:'err',text:unit==='flour'?'اكتب عدد الكيلو':'اكتب عدد الأرغفة (رقم صحيح)'}));return}
     var lv=unit==='flour'?v*(D.flour_rate||15):v;
-    var go=function(){var nm=c.serial+' '+c.name;
-    var u=record({type:'take',card_id:c.id,unit:unit,qty:v,credit:cr.checked,date:dt.value});
-    s.remove();var c2=card(c.id);afterRecord('✓ '+nm+': '+(unit==='flour'?fmt(v)+' كيلو دقيق':fmt(v)+' رغيف')+(cr.checked?' آجل':'')+'\n'+balTxt(c2?c2.remaining:0)+(!ONLINE?' (اتحفظ على الموبايل)':''),u)};
+    var go=function(){var nm=c.serial+' '+c.name;sb.disabled=true;sb.textContent='جاري التسجيل…';
+    record({type:'take',card_id:c.id,unit:unit,qty:v,credit:cr.checked,date:dt.value},function(u){
+    s.remove();var c2=card(c.id);afterRecord('✓ '+nm+': '+(unit==='flour'?fmt(v)+' كيلو دقيق':fmt(v)+' رغيف')+(cr.checked?' آجل':'')+'\n'+balTxt(c2?c2.remaining:0),u)},
+    function(m){sb.disabled=false;sb.textContent='سجّل';er.appendChild(el('div',{cls:'err',text:m}))})};
     if(c.remaining-lv<0)ask('البطاقة دي فاضلها '+fmt(Math.max(0,c.remaining))+' رغيف بس.\nلو سجلت هيبقى عليه '+fmt(lv-c.remaining)+' رغيف. أسجّل؟','أيوه سجّل','لا',go);else go()};
 }
 
@@ -360,8 +362,10 @@ function paySheet(id){
   f.onsubmit=function(e){e.preventDefault();er.innerHTML='';var v=dec(a.value),c=st.c;
     if(!c){er.appendChild(el('div',{cls:'err',text:'اختار البطاقة من القايمة'}));return}
     if(!(v>0)){er.appendChild(el('div',{cls:'err',text:'اكتب المبلغ'}));return}
-    var go=function(){var nm=c.serial+' '+c.name;var u=record({type:'pay',card_id:c.id,amount:r2(v),date:dt.value});s.remove();var c2=card(c.id);
-    afterRecord('✓ '+nm+' دفع '+fmt(v)+' ج\n'+((c2&&c2.debt>0.004)?'باقي عليه '+fmt(c2.debt)+' ج':'حسابه خالص'),u)};
+    var go=function(){var nm=c.serial+' '+c.name;var sbt=f.querySelector('button[type=submit]');if(sbt)sbt.disabled=true;
+    record({type:'pay',card_id:c.id,amount:r2(v),date:dt.value},function(u){s.remove();var c2=card(c.id);
+    afterRecord('✓ '+nm+' دفع '+fmt(v)+' ج\n'+((c2&&c2.debt>0.004)?'باقي عليه '+fmt(c2.debt)+' ج':'حسابه خالص'),u)},
+    function(m){if(sbt)sbt.disabled=false;er.appendChild(el('div',{cls:'err',text:m}))})};
     if(v>(c.debt||0)+0.004)ask('ده أكتر من اللي عليه ('+fmt(Math.max(0,c.debt||0))+' ج).\nالزيادة هتتسجل ليه عندك. أسجّل؟','أيوه سجّل','لا',go);else go()};
 }
 
@@ -428,14 +432,16 @@ function excel(){
 // ---------------------------------------------------------------- start (page code, offline copy)
 var msg=$('msg');
 if(!/^[a-f0-9]{24,64}$/.test(tok)){msg.textContent='الرابط ناقص. افتح الرابط اللي وصلك على الواتساب، أو اكتب «كشف» على واتساب باشكاتب.';return}
-if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/r/sw.js',{scope:'/r/'}).catch(function(){})}catch(e){}}
+// No offline copy any more: remove the old page cache from phones that had it.
+if('serviceWorker' in navigator){try{navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}catch(e){}}
+try{caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('bk-bread-')===0)caches.delete(k)})})}catch(e){}
 window.addEventListener('online',function(){reload(MONTH).catch(function(){})});
 window.addEventListener('offline',function(){if(D){ONLINE=false;render()}});
 setInterval(function(){if(D&&(queue().length||!ONLINE))reload(MONTH).catch(function(){})},60000);
 function show(){msg.hidden=true;$('app').hidden=false;$('nm').textContent=D.name;$('rf').hidden=false;$('rf').onclick=function(){$('rf').textContent='…';reload(MONTH).then(function(){$('rf').textContent='تحديث';toast('اتحدّث ✓')}).catch(function(){$('rf').textContent='تحديث';ONLINE=false;render()})};render()}
 function askPin(note,locked){msg.hidden=false;msg.textContent='';$('app').hidden=true;$('nav').hidden=true;
   var inp=el('input',{type:'tel',inputmode:'numeric',maxlength:'8',autocomplete:'off',placeholder:'الكود'});var keep=el('input',{type:'checkbox',id:'keep'});keep.checked=true;
-  var f=el('form',{cls:'pin'},[el('h2',{text:'اكتب كود البرنامج'}),el('p',{cls:'mut',text:'الكود وصلك على الواتساب مع الرابط.'}),inp,el('label',{cls:'keep','for':'keep'},[keep,el('span',{text:'افتكرني على الجهاز ده (لازم عشان البرنامج يشتغل من غير نت)'})]),el('button',{cls:'btn',type:'submit',text:'دخول'})]);
+  var f=el('form',{cls:'pin'},[el('h2',{text:'اكتب كود البرنامج'}),el('p',{cls:'mut',text:'الكود وصلك على الواتساب مع الرابط.'}),inp,el('label',{cls:'keep','for':'keep'},[keep,el('span',{text:'افتكرني على الجهاز ده'})]),el('button',{cls:'btn',type:'submit',text:'دخول'})]);
   if(note)f.appendChild(el('div',{cls:'err',style:'margin-top:10px',text:note}));
   f.appendChild(el('p',{cls:'hint',text:'نسيت الكود؟ اكتب «كود» على واتساب باشكاتب ويوصلك كود جديد.'}));
   f.onsubmit=function(ev){ev.preventDefault();var p=digits(inp.value).replace(/\D/g,'');if(p.length<4){inp.focus();return}load(p,keep.checked)};msg.appendChild(f);if(!locked)inp.focus()}
@@ -447,7 +453,7 @@ function load(pin,keep){
       if(r.status===429||j.error==='locked')askPin('محاولات غلط كتير. استنى ربع ساعة وجرب تاني، أو اكتب «كود» على واتساب باشكاتب.',true);else if(j.error==='wrong')askPin('الكود مش صح. باقي '+j.left+' محاولات.');else askPin('')});
     if(!r.ok)throw new Error('http '+r.status);
     return r.json().then(function(d){PIN=pin;if(pin&&keep)setPin(pin);setBase(d);show();return flush()})})
-  .catch(function(){if(D){ONLINE=false;render()}else msg.textContent='مفيش نت، ومفيش نسخة محفوظة على الجهاز ده لسه. افتح البرنامج مرة وإنت متصل بالنت وعلّم «افتكرني»، وبعدها هيشتغل من غير نت.'})}
+  .catch(function(){if(D){ONLINE=false;render()}else msg.textContent='مفيش نت. البرنامج محتاج نت عشان يفتح، اتأكد من النت وافتحه تاني.'})}
 load(getPin(),true);
 })();
 </script>
