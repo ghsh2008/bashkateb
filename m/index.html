@@ -15,6 +15,7 @@
 <style>
 :root{--navy:#0A2D6B;--teal:#00C7D6;--teal2:#E3F8FA;--ink:#1F2B3A;--mut:#5B6B85;--line:#E1E8F0;--soft:#F2F9FE;--red:#C0392B;--green:#0E8A5F;--amber:#B7791F;--f:'IBM Plex Sans Arabic',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 html,body{background:#F5F8FC}
 body{font-family:var(--f);color:var(--ink);font-size:15px;line-height:1.6;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font-family:var(--f);font-size:15px;color:var(--ink)}
@@ -113,6 +114,8 @@ var D=null,PIN='',VIEW='home',SUB={};
 var T={opening:'رصيد أول المدة',purchase:'شراء',purchase_return:'مرتجع شراء',sale:'بيع',sale_return:'مرتجع بيع',fill:'تعبئة',transfer:'تحميل / نقل',adjust:'جرد',party_opening:'رصيد سابق'};
 var KIND={raw:'خام',supply:'عبوة فاضية',finished:'معبّأ'};
 var LKIND={raw:'مخزن خام',supplies:'مخزن مستلزمات',finished:'مخزن تعبئة',vehicle:'عربية',other:'مخزن'};
+// trade mode: a shop that buys and sells as is (no raw materials, empty packs, filling stores or van)
+function trade(){return !!D&&D.locations.length>0&&!D.items.some(function(i){return i.kind!=='finished'||i.raw_item_id})&&!D.locations.some(function(l){return ['raw','supplies','vehicle'].indexOf(l.kind)>=0})}
 function $(id){return document.getElementById(id)}
 function el(tag,a,kids){var e=document.createElement(tag);a=a||{};for(var k in a){var v=a[k];if(v==null)continue;if(k==='cls')e.className=v;else if(k==='text')e.textContent=v;else if(k==='html')e.innerHTML=v;else if(k.slice(0,2)==='on')e[k]=v;else e.setAttribute(k,v)}(kids||[]).forEach(function(c){if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
 function fmt(n){n=Number(n)||0;return n.toLocaleString('en-US',{maximumFractionDigits:2})}
@@ -175,7 +178,7 @@ function vHome(m){
   var c=curMonth();
   m.appendChild(el('h1',{text:'الشهر ده – '+monName(D.today.slice(0,7))}));
   var owed=D.parties.filter(function(p){return p.kind==='customer'}).reduce(function(a,p){var b=bal(p.id);return a+(b>0?b:0)},0);
-  m.appendChild(el('div',{cls:'kpis'},[kpi('صافي المبيعات',c.net_sales),kpi('التحصيلات',c.collections),kpi('المصروفات',c.expenses_total),kpi('صافي الربح',c.net,c.net<0?'r':'g'),kpi('فلوس عند العملاء',owed,'r'),kpi('رصيد العربية',vehicleQty()+' وحدة')]));
+  m.appendChild(el('div',{cls:'kpis'},[kpi('صافي المبيعات',c.net_sales),kpi('التحصيلات',c.collections),kpi('المصروفات',c.expenses_total),kpi('صافي الربح',c.net,c.net<0?'r':'g'),kpi('فلوس عند العملاء',owed,'r'),trade()?kpi('فلوس علينا للتجار',D.parties.filter(function(p){return p.kind==='supplier'}).reduce(function(a,p){var b=bal(p.id);return a+(b>0?b:0)},0)):kpi('رصيد العربية',vehicleQty()+' وحدة')]));
   var oq=openQ(),nr=newReplies();
   if(oq.length||nr.length){var cq=card(oq.length?'عندنا '+(oq.length===1?'سؤال':oq.length===2?'سؤالين':oq.length+' أسئلة')+' لحضرتك':'وصلك رد من فريق باشكاتب',el('button',{cls:'btn t s',text:'افتح',onclick:function(){go('q')}}));cq.appendChild(el('p',{cls:'hint',style:'padding:0 13px 12px',text:oq.length?'إجاباتك بتساعدنا نظبط البرنامج على شغلك. جاوب من هنا أو فويس على واتساب.':'اضغط «افتح» علشان تشوف الرد.'}));m.appendChild(cq)}
   // alerts
@@ -223,7 +226,7 @@ function vStock(m){
     var cols=cur==='all'?locs.filter(function(l){return rows.some(function(i){return has(l,i)})}):[loc(Number(cur))];
     if(cur!=='all')rows=rows.filter(function(i){return has(cols[0],i)});
     if(!rows.length||!cols.length)return;any=true;
-    L.appendChild(el('div',{style:'padding:10px 13px 4px;font-weight:700;color:var(--navy)',text:({finished:'بضاعة معبّأة',raw:'خامات',supply:'عبوات فاضية'})[g]}));
+    L.appendChild(el('div',{style:'padding:10px 13px 4px;font-weight:700;color:var(--navy)',text:({finished:trade()?'البضاعة':'بضاعة معبّأة',raw:'خامات',supply:'عبوات فاضية'})[g]}));
     var tb=el('table',{cls:'stk'});var hr=el('tr');hr.appendChild(el('th',{text:'الصنف'}));cols.forEach(function(l){hr.appendChild(el('th',{cls:'n',text:l.name}))});if(cur==='all'&&cols.length>1)hr.appendChild(el('th',{cls:'n',text:'الإجمالي'}));hr.appendChild(el('th',{text:'الوحدة'}));tb.appendChild(el('thead',{},[hr]));
     var body=el('tbody');tb.appendChild(body);
     rows.forEach(function(i){var tr=el('tr');tr.appendChild(el('td',{style:'white-space:nowrap;font-weight:500',text:i.name}));
@@ -241,7 +244,7 @@ function vStock(m){
 var TYPES=[['sale','بيع','لعميل'],['sale_return','مرتجع بيع','من عميل'],['purchase','شراء','من مورد'],['purchase_return','مرتجع شراء','لمورد'],['fill','تعبئة','خام ← معبّأ'],['transfer','تحميل / نقل','بين مخزنين'],['payment_in','تحصيل','فلوس من عميل'],['payment_out','دفع لمورد','فلوس لمورد'],['expense','مصروف','بنزين، مرتبات…'],['adjust','جرد','الكمية الفعلية'],['opening','رصيد أول المدة','بداية الشغل'],['party_opening','رصيد سابق','لعميل أو مورد']];
 function vAdd(m){
   var type=SUB.type||'';m.appendChild(el('h1',{text:'حركة جديدة'}));
-  var g=el('div',{cls:'types'});TYPES.forEach(function(t){g.appendChild(el('button',{cls:type===t[0]?'on':'',html:t[1]+'<small>'+t[2]+'</small>',onclick:function(){go('add',{type:t[0]})}}))});m.appendChild(g);
+  var g=el('div',{cls:'types'});TYPES.filter(function(t){return !trade()||(t[0]!=='fill'&&(t[0]!=='transfer'||D.locations.filter(function(l){return l.active}).length>1))}).forEach(function(t){g.appendChild(el('button',{cls:type===t[0]?'on':'',html:t[1]+'<small>'+t[2]+'</small>',onclick:function(){go('add',{type:t[0]})}}))});m.appendChild(g);
   if(!type){m.appendChild(el('p',{cls:'mut',text:'اختار نوع الحركة.'}));return}
   if(!D.items.length&&['payment_in','payment_out','expense','party_opening'].indexOf(type)<0){m.appendChild(el('div',{cls:'err',text:'لسه مفيش أصناف. ضيف الأصناف الأول من الإعدادات.'}));m.appendChild(el('button',{cls:'btn',text:'الأصناف والإعدادات',onclick:function(){go('set')}}));return}
   var f=el('form',{cls:'card'});var bd=el('div',{cls:'bd'});f.appendChild(bd);m.appendChild(f);
@@ -255,8 +258,8 @@ function vAdd(m){
     bd.appendChild(el('label',{cls:'f'},[el('span',{text:lbl}),i,info]));i.kind=kind;return i}
   var locsAct=D.locations.filter(function(l){return l.active});
   var lk=(SUB.loc)||null;
-  if(type==='sale'||type==='sale_return'){partyIn=partyField('customer','العميل');var pref=locsAct.filter(function(l){return l.kind==='vehicle'||l.kind==='finished'});locSel=fld(type==='sale'?'خرجت من':'رجعت لـ',sel((pref.length?pref:locsAct).map(function(l){return[l.id,l.name]}),lk))}
-  if(type==='purchase'||type==='purchase_return'){partyIn=partyField('supplier','المورد');locSel=fld(type==='purchase'?'دخلت مخزن':'خرجت من',sel(locsAct.map(function(l){return[l.id,l.name]}),lk||(locsAct.find(function(l){return l.kind==='raw'})||{}).id))}
+  if(type==='sale'||type==='sale_return'){partyIn=partyField('customer','العميل');var pref=locsAct.filter(function(l){return l.kind==='vehicle'||l.kind==='finished'});locSel=fld(type==='sale'?'خرجت من':'رجعت لـ',sel((pref.length&&!trade()?pref:locsAct).map(function(l){return[l.id,l.name]}),lk))}
+  if(type==='purchase'||type==='purchase_return'){partyIn=partyField('supplier','المورد');locSel=fld(type==='purchase'?'دخلت مخزن':'خرجت من',sel(locsAct.map(function(l){return[l.id,l.name]}),lk||(locsAct.find(function(l){return l.kind===(trade()?'finished':'raw')})||{}).id))}
   if(type==='transfer'){var fin=locsAct.find(function(l){return l.kind==='finished'}),veh=locsAct.find(function(l){return l.kind==='vehicle'});
     var r=el('div',{cls:'row2'});locSel=sel(locsAct.map(function(l){return[l.id,l.name]}),fin&&fin.id);toSel=sel(locsAct.map(function(l){return[l.id,l.name]}),veh&&veh.id);
     r.appendChild(el('label',{cls:'f'},[el('span',{text:'من'}),locSel]));r.appendChild(el('label',{cls:'f'},[el('span',{text:'إلى'}),toSel]));bd.appendChild(r)}
@@ -296,9 +299,9 @@ function vAdd(m){
   // money
   var amt,recv,cat,sign;
   if(type==='payment_in'||type==='payment_out'){partyIn=partyField(type==='payment_in'?'customer':'supplier',type==='payment_in'?'العميل':'المورد');amt=fld('المبلغ',el('input',{inputmode:'decimal'}));
-    var dl=el('datalist',{id:'rcv'});(D.receivers||[]).forEach(function(r){dl.appendChild(el('option',{value:r}))});bd.appendChild(dl);recv=fld(type==='payment_in'?'مين استلم الفلوس':'مين دفع',el('input',{list:'rcv',placeholder:'المندوب، السواق…'}))}
+    var dl=el('datalist',{id:'rcv'});(D.receivers||[]).forEach(function(r){dl.appendChild(el('option',{value:r}))});bd.appendChild(dl);recv=fld(type==='payment_in'?'مين استلم الفلوس':'مين دفع',el('input',{list:'rcv',placeholder:trade()?'الاسم':'المندوب، السواق…'}))}
   if(type==='expense'){var dc=el('datalist',{id:'cats'});(D.expense_categories||[]).forEach(function(r){dc.appendChild(el('option',{value:r}))});bd.appendChild(dc);
-    cat=fld('البند',el('input',{list:'cats',placeholder:'بنزين، مرتبات، تصليح العربية…'}));amt=fld('المبلغ',el('input',{inputmode:'decimal'}));
+    cat=fld('البند',el('input',{list:'cats',placeholder:trade()?'نقل، مرتبات، إيجار…':'بنزين، مرتبات، تصليح العربية…'}));amt=fld('المبلغ',el('input',{inputmode:'decimal'}));
     var dl2=el('datalist',{id:'rcv2'});(D.receivers||[]).forEach(function(r){dl2.appendChild(el('option',{value:r}))});bd.appendChild(dl2);recv=fld('مين دفع (اختياري)',el('input',{list:'rcv2'}))}
   if(type==='party_opening'){var ps=sel([['','اختار']].concat(D.parties.filter(function(p){return p.active}).map(function(p){return[p.id,p.name+(p.kind==='customer'?' (عميل)':' (مورد)')]})));partyIn={sel:ps};fld('العميل أو المورد',ps);
     sign=fld('الرصيد',sel([['1','عليه لينا (عميل مديون / إحنا دافعين زيادة لمورد)'],['-1','ليه علينا']],'1'));amt=fld('المبلغ',el('input',{inputmode:'decimal'}))}
@@ -388,7 +391,7 @@ function vRep(m){
   var c2=card('حركة الفلوس والبضاعة');var b2=el('div',{cls:'bd'});c2.appendChild(b2);m.appendChild(c2);
   [['المشتريات',r.purchases],['مرتجعات المشتريات',r.purchase_returns],['التحصيلات من العملاء',r.collections]].forEach(function(x){b2.appendChild(el('div',{cls:'pl'},[el('span',{text:x[0]}),el('b',{text:fmt(x[1])})]))});
   var w=Object.keys(r.waste_qty||{});if(w.length){b2.appendChild(el('div',{style:'margin-top:8px;color:var(--navy);font-weight:600',text:'الهالك (تعبئة وبيع سايب)'}));w.forEach(function(k){var i=item(Number(k));b2.appendChild(el('div',{cls:'pl'},[el('span',{text:i.name}),el('b',{text:fmt(r.waste_qty[k])+' '+i.unit})]))})}
-  b2.appendChild(el('p',{cls:'hint',text:'التكلفة بالمتوسط المرجّح: الخام والعبوات الفاضية بسعر شرائها، والمعبّأ بتكلفة الخام اللي اتصرف + العبوة. المرتبات والبنزين وغيرهم مصروفات بتتخصم من الربح.'}));
+  b2.appendChild(el('p',{cls:'hint',text:trade()?'التكلفة بالمتوسط المرجّح لسعر شراء كل صنف. النقل والمرتبات والإيجار وغيرهم مصروفات بتتخصم من الربح.':'التكلفة بالمتوسط المرجّح: الخام والعبوات الفاضية بسعر شرائها، والمعبّأ بتكلفة الخام اللي اتصرف + العبوة. المرتبات والبنزين وغيرهم مصروفات بتتخصم من الربح.'}));
   m.appendChild(el('div',{cls:'row2 np'},[el('button',{cls:'btn',text:'طباعة / PDF',onclick:function(){window.print()}}),el('button',{cls:'btn o',text:'تنزيل Excel',onclick:function(){var aoa=[['البند','المبلغ'],['المبيعات',r.sales],['مرتجعات المبيعات',r.sale_returns],['صافي المبيعات',r.net_sales],['تكلفة البضاعة المباعة',r.cogs],['مجمل الربح',r.gross],['فروق الجرد',r.adjust]];Object.keys(r.expenses).forEach(function(k){aoa.push(['مصروف: '+k,r.expenses[k]])});aoa.push(['إجمالي المصروفات',r.expenses_total],['صافي الربح',r.net],['المشتريات',r.purchases],['التحصيلات',r.collections]);csv('تقرير '+monName(cur),aoa)}})]));
 }
 
@@ -409,14 +412,14 @@ function vSet(m){
   if(SUB.ok)msgB.appendChild(el('div',{cls:'ok',text:SUB.ok}));
   // items
   var c=card('الأصناف',el('button',{cls:'btn t s',text:'+ صنف',onclick:function(){itemSheet(null)}}));var L=el('div',{cls:'list'});
-  ['finished','raw','supply'].forEach(function(k){D.items.filter(function(i){return i.kind===k}).forEach(function(i){var sub=KIND[i.kind]+' • '+i.unit+(i.waste_pct?' • هالك '+fmt(i.waste_pct)+'%':'')+(i.kind==='finished'&&i.raw_item_id?' • '+fmt(i.raw_per_unit)+' '+item(i.raw_item_id).unit+' من '+item(i.raw_item_id).name+(i.container_item_id?' + '+item(i.container_item_id).name:''):'');
+  ['finished','raw','supply'].forEach(function(k){D.items.filter(function(i){return i.kind===k}).forEach(function(i){var sub=(trade()?'':KIND[i.kind]+' • ')+i.unit+(i.waste_pct?' • هالك '+fmt(i.waste_pct)+'%':'')+(i.kind==='finished'&&i.raw_item_id?' • '+fmt(i.raw_per_unit)+' '+item(i.raw_item_id).unit+' من '+item(i.raw_item_id).name+(i.container_item_id?' + '+item(i.container_item_id).name:''):'');
     L.appendChild(el('div',{cls:'it click',onclick:function(){itemSheet(i)}},[el('div',{cls:'w'},[el('div',{text:i.name}),el('small',{text:sub})]),el('b',{text:fmt(totalOf(i.id))})]))})});
-  if(!D.items.length)L.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'ابدأ بالخامات والعبوات الفاضية، وبعدين الأصناف المعبّأة.'})]));
+  if(!D.items.length)L.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:trade()?'ضيف أول صنف بتبيعه.':'ابدأ بالخامات والعبوات الفاضية، وبعدين الأصناف المعبّأة.'})]));
   c.appendChild(L);m.appendChild(c);
   // parties
   var c2=card('العملاء والموردين',el('button',{cls:'btn t s',text:'+ اسم',onclick:function(){partySheet()}}));c2.appendChild(el('div',{cls:'bd mut',text:D.parties.filter(function(p){return p.kind==='customer'}).length+' عميل • '+D.parties.filter(function(p){return p.kind==='supplier'}).length+' مورد. الأسماء الجديدة بتتضاف لوحدها وانت بتسجّل.'}));m.appendChild(c2);
   // locations
-  var c3=card('المخازن',el('button',{cls:'btn t s',text:'+ مخزن أو عربية',onclick:function(){locSheet()}}));var L3=el('div',{cls:'list'});D.locations.forEach(function(l){L3.appendChild(el('div',{cls:'it'},[el('div',{text:l.name}),el('span',{cls:'tag',text:LKIND[l.kind]})]))});c3.appendChild(L3);m.appendChild(c3);
+  var c3=card('المخازن',el('button',{cls:'btn t s',text:trade()?'+ مخزن أو فرع':'+ مخزن أو عربية',onclick:function(){locSheet()}}));var L3=el('div',{cls:'list'});D.locations.forEach(function(l){L3.appendChild(el('div',{cls:'it'},[el('div',{text:l.name}),el('span',{cls:'tag',text:trade()?'مخزن':LKIND[l.kind]})]))});c3.appendChild(L3);m.appendChild(c3);
   // lists
   function listCard(title,key,ph){var cc=card(title);var bd=el('div',{cls:'bd'});var ta=el('textarea',{rows:'3',placeholder:ph});ta.value=(D[key]||[]).join('\n');
     var b=el('button',{cls:'btn o s',text:'حفظ',onclick:function(){var o={};o[key]=ta.value.split(/\n|،|,/).map(function(s){return s.trim()}).filter(Boolean);api('client',o).then(function(){done('اتحفظ ✓')}).catch(function(e){alertBox(e.message)})}});
@@ -428,23 +431,23 @@ function vSet(m){
   function lab(t,i){return el('label',{cls:'f'},[el('span',{text:t}),i])}
   function sel(opts,val){var s=el('select');opts.forEach(function(o){var op=el('option',{value:o[0],text:o[1]});if(String(o[0])===String(val))op.selected=true;s.appendChild(op)});return s}
   function itemSheet(i){var f=el('form');var er=el('div');f.appendChild(er);
-    var nm=el('input',{value:i?i.name:'',placeholder:'مثلاً: زيتون أخضر جردل 10 كيلو'});var kd=sel([['finished','معبّأ (بيتباع)'],['raw','خام (بالكيلو أو اللتر)'],['supply','عبوة فاضية (جردل، إزازة…)']],i?i.kind:'finished');
-    var un=el('input',{value:i?i.unit:'',placeholder:'جردل، إزازة، كيلو، لتر، كرتونة'});
+    var nm=el('input',{value:i?i.name:'',placeholder:trade()?'مثلاً: حديد تسليح 12 مم':'مثلاً: زيتون أخضر جردل 10 كيلو'});var kd=sel([['finished','معبّأ (بيتباع)'],['raw','خام (بالكيلو أو اللتر)'],['supply','عبوة فاضية (جردل، إزازة…)']],i?i.kind:'finished');
+    var kdl;var un=el('input',{value:i?i.unit:'',placeholder:trade()?'طن، شيكارة، كيلو، متر':'جردل، إزازة، كيلو، لتر، كرتونة'});
     var raws=D.items.filter(function(x){return x.kind==='raw'}),sups=D.items.filter(function(x){return x.kind==='supply'});
     var rw=sel([['','مفيش']].concat(raws.map(function(x){return[x.id,x.name]})),i&&i.raw_item_id);var rq=el('input',{inputmode:'decimal',value:i&&i.raw_per_unit!=null?i.raw_per_unit:'',placeholder:'مثلاً 10'});
     var ct=sel([['','مفيش']].concat(sups.map(function(x){return[x.id,x.name]})),i&&i.container_item_id);
     var la=el('input',{inputmode:'decimal',value:i&&i.low_alert!=null?i.low_alert:'',placeholder:'اختياري'});var wp=el('input',{inputmode:'decimal',value:i&&i.waste_pct!=null?i.waste_pct:'',placeholder:'مثلاً 5'});var wpl=lab('نسبة الهالك % (فرز وغسيل أو رواسب)',wp);var al=el('input',{value:i?(i.aliases||[]).join('، '):'',placeholder:'أسماء تانية بيتقال بيها (اختياري)'});
     var fin=el('div',{},[lab('بيتعبّى من أنهي خام',rw),lab('كمية الخام في العبوة الواحدة',rq),lab('العبوة الفاضية اللي بيتعبّى فيها',ct)]);
-    kd.onchange=function(){fin.hidden=kd.value!=='finished';wpl.hidden=kd.value!=='raw'};
-    [lab('اسم الصنف',nm),lab('النوع',kd),lab('الوحدة',un),fin,wpl,lab('نبّهني لما الرصيد يوصل لـ',la),lab('أسماء تانية',al)].forEach(function(x){f.appendChild(x)});kd.onchange();
+    kd.onchange=function(){fin.hidden=trade()||kd.value!=='finished';wpl.hidden=kd.value!=='raw'};
+    [lab('اسم الصنف',nm),(kdl=lab('النوع',kd)),lab('الوحدة',un),fin,wpl,lab('نبّهني لما الرصيد يوصل لـ',la),lab('أسماء تانية',al)].forEach(function(x){f.appendChild(x)});kdl.hidden=trade();kd.onchange();
     var sb=el('button',{cls:'btn',type:'submit',text:'حفظ'});f.appendChild(sb);
     var s=sheet(i?'تعديل صنف':'صنف جديد',f);
     f.onsubmit=function(e){e.preventDefault();sb.disabled=true;api('item',{id:i?i.id:null,name:nm.value,kind:kd.value,unit:un.value,raw_item_id:kd.value==='finished'&&rw.value?Number(rw.value):null,raw_per_unit:rq.value?num(rq.value):null,container_item_id:kd.value==='finished'&&ct.value?Number(ct.value):null,low_alert:la.value?num(la.value):null,waste_pct:kd.value==='raw'&&wp.value?num(wp.value):null,aliases:al.value.split(/،|,/).map(function(x){return x.trim()}).filter(Boolean)}).then(function(){s.remove();done('اتحفظ الصنف ✓')}).catch(function(x){er.innerHTML='';er.appendChild(el('div',{cls:'err',text:x.message}));sb.disabled=false})}}
   function partySheet(){var f=el('form');var er=el('div');f.appendChild(er);var nm=el('input');var kd=sel([['customer','عميل'],['supplier','مورد']],'customer');var ph=el('input',{type:'tel',placeholder:'اختياري'});
     [lab('الاسم',nm),lab('عميل ولا مورد',kd),lab('التليفون',ph)].forEach(function(x){f.appendChild(x)});var sb=el('button',{cls:'btn',type:'submit',text:'حفظ'});f.appendChild(sb);var s=sheet('اسم جديد',f);
     f.onsubmit=function(e){e.preventDefault();sb.disabled=true;api('party',{name:nm.value,kind:kd.value,phone:ph.value}).then(function(){s.remove();done('اتحفظ ✓')}).catch(function(x){er.innerHTML='';er.appendChild(el('div',{cls:'err',text:x.message}));sb.disabled=false})}}
-  function locSheet(){var f=el('form');var er=el('div');f.appendChild(er);var nm=el('input',{placeholder:'مثلاً: العربية 2'});var kd=sel([['vehicle','عربية'],['finished','مخزن تعبئة / بضاعة جاهزة'],['raw','مخزن خام'],['supplies','مخزن مستلزمات'],['other','مخزن تاني']],'vehicle');
-    [lab('الاسم',nm),lab('النوع',kd)].forEach(function(x){f.appendChild(x)});var sb=el('button',{cls:'btn',type:'submit',text:'حفظ'});f.appendChild(sb);var s=sheet('مخزن جديد',f);
+  function locSheet(){var f=el('form');var er=el('div');f.appendChild(er);var nm=el('input',{placeholder:trade()?'مثلاً: الفرع التاني':'مثلاً: العربية 2'});var kd=sel([['vehicle','عربية'],['finished','مخزن تعبئة / بضاعة جاهزة'],['raw','مخزن خام'],['supplies','مخزن مستلزمات'],['other','مخزن تاني']],'vehicle');
+    var lkl=lab('النوع',kd);if(trade()){kd.value='other';lkl.hidden=true}[lab('الاسم',nm),lkl].forEach(function(x){f.appendChild(x)});var sb=el('button',{cls:'btn',type:'submit',text:'حفظ'});f.appendChild(sb);var s=sheet('مخزن جديد',f);
     f.onsubmit=function(e){e.preventDefault();sb.disabled=true;api('location',{name:nm.value,kind:kd.value}).then(function(){s.remove();done('اتحفظ ✓')}).catch(function(x){er.innerHTML='';er.appendChild(el('div',{cls:'err',text:x.message}));sb.disabled=false})}}
 }
 
