@@ -148,6 +148,11 @@ var tok=new URLSearchParams(location.search).get('t')||'';var PK='bkbread:'+tok.
 // Device storage; some in-app browsers (WhatsApp, Facebook on Android) block it, so fall back to memory for this visit.
 var MEM={};
 function ls(k,v){k=PK+k;try{var S=window.localStorage;if(!S)throw 0;if(v===undefined)return S.getItem(k);if(v===null)S.removeItem(k);else S.setItem(k,v);return}catch(e){if(v===undefined)return MEM.hasOwnProperty(k)?MEM[k]:null;if(v===null)delete MEM[k];else MEM[k]=String(v)}}
+// v7 (16 Dec 2026): each code works only on approved devices. The device is known by a random key kept on it.
+function devKey(){var k=ls(':dev');if(!k||!/^[a-z0-9]{16,64}$/.test(k)){var a=new Uint8Array(16);(window.crypto||window.msCrypto).getRandomValues(a);k=Array.prototype.map.call(a,function(b){return ('0'+b.toString(16)).slice(-2)}).join('');ls(':dev',k)}return k}
+var DEV=devKey();
+function HD(p){return {'content-type':'application/json','x-pin':p==null?PIN:p,'x-dev':DEV}}
+function isOwner(){return !D||!D.me||D.me.role==='owner'}
 function getPin(){return ls('')||''}
 function setPin(p){ls('',p||null)}
 function queue(){try{return JSON.parse(ls(':q')||'[]')}catch(e){return []}}
@@ -168,7 +173,7 @@ function derive(){
 }
 function setBase(d){BASE=d;ONLINE=true;saveCache();derive()}
 
-function call(op,data){return fetch(API,{method:'POST',headers:{'content-type':'application/json','x-pin':PIN},body:JSON.stringify({t:tok,op:op,data:data,m:MONTH||undefined})}).then(function(r){return r.json().catch(function(){return{error:'http '+r.status}}).then(function(j){if(!r.ok||j.error){var m={'serial used':'رقم المسلسل ده مستخدم لبطاقة تانية','bad card':'راجع البيانات: الاسم والرقم وعدد الأفراد','bad qty':'العدد مش صحيح','bad amount':'المبلغ مش صحيح'};var e=new Error(m[j.error]||j.error||'حصلت مشكلة، جرّب تاني');e.server=true;throw e}return j})})}
+function call(op,data){return fetch(API,{method:'POST',headers:HD(),body:JSON.stringify({t:tok,op:op,data:data,m:MONTH||undefined})}).then(function(r){return r.json().catch(function(){return{error:'http '+r.status}}).then(function(j){if(!r.ok||j.error){var m={'serial used':'رقم المسلسل ده مستخدم لبطاقة تانية','bad card':'راجع البيانات: الاسم والرقم وعدد الأفراد','bad qty':'العدد مش صحيح','bad amount':'المبلغ مش صحيح','not allowed':'دي لصاحب المخبز بس','void staff':'تقدر تمسح الحركات اللي إنت سجلتها بس، وخلال 10 دقايق من تسجيلها. غير كده كلّم صاحب المخبز.','bad name':'اكتب الاسم'};var e=new Error(m[j.error]||j.error||'حصلت مشكلة، جرّب تاني');e.server=true;throw e}return j})})}
 // Send what is waiting; keeps the queue on any network failure.
 function flush(){var q=queue();if(!q.length||FLUSHING)return Promise.resolve();FLUSHING=true;
   return call('takes',{items:q}).then(function(d){var sent={};q.forEach(function(x){sent[x.client_uid]=1});setQueue(queue().filter(function(x){return !sent[x.client_uid]}));setBase(d);FLUSHING=false;render();if(queue().length)return flush()})
@@ -176,10 +181,9 @@ function flush(){var q=queue();if(!q.length||FLUSHING)return Promise.resolve();F
 // Record a take or a payment: on the device first, then to the server.
 // Offline mode was removed (15 Dec 2026): every movement goes straight to the server; if there is no internet it is not saved and the page says so.
 // Temporary trace (15 Dec 2026): each step of recording is sent as a URL so it shows in the server request log; carries no names or PIN.
-function diag(step,x){try{fetch(API+'?diag=n7|'+encodeURIComponent(step+'|'+(x||'')).slice(0,300),{method:'POST',body:'{}',keepalive:true}).catch(function(){})}catch(e){}}
-window.addEventListener('error',function(e){diag('jserr',(e.message||'')+' @'+(e.lineno||''))});
+function diag(){}
 function record(it,ok,fail){diag('send',it.type+' c'+it.card_id+' q'+(it.qty||it.amount)+' d'+it.date);var ok0=ok,fail0=fail;ok=function(u){diag('ok','');ok0(u)};fail=function(m){diag('fail',m);fail0(m)};var u=uid();it.client_uid=u;call(it.type==='pay'?'pay':'take',it).then(function(d){setBase(d);render();ok(u)}).catch(function(e){if(!e.server){ONLINE=false;render()}fail(e.server?e.message:'مفيش نت، والحركة ما اتسجلتش. اتأكد من النت ودوس «سجّل» تاني.')})}
-function reload(m){return fetch(API+'?t='+tok+(m?'&m='+m:''),{cache:'no-store',headers:{'x-pin':PIN}}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){MONTH=m||'';setBase(d);render();return flush()})}
+function reload(m){return fetch(API+'?t='+tok+(m?'&m='+m:''),{cache:'no-store',headers:HD()}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){MONTH=m||'';setBase(d);render();return flush()})}
 // In-page dialogs: window.confirm / alert are silent in some in-app browsers (WhatsApp, Facebook), so nothing would happen.
 function ask(msg,yes,no,onYes){var bg=el('div',{cls:'sheet',style:'align-items:center;z-index:80'});var box=el('div',{style:'border-radius:16px;max-width:420px;margin:0 16px'},[el('p',{style:'font-size:16px;line-height:1.8;margin:4px 0 14px;white-space:pre-line',text:msg}),el('div',{cls:'row2'},[el('button',{cls:'btn',type:'button',text:yes,onclick:function(){bg.remove();onYes()}}),no?el('button',{cls:'btn o',type:'button',text:no,onclick:function(){bg.remove()}}):null])]);if(!no)box.lastChild.style.gridTemplateColumns='1fr';bg.appendChild(box);document.body.appendChild(bg)}
 function tell(msg){ask(msg,'تمام',null,function(){})}
@@ -221,7 +225,7 @@ function hm(iso){try{return new Date(iso).toLocaleTimeString('ar-EG',{hour:'nume
 
 function render(){
   var app=$('app');app.innerHTML='';
-  $('sb').textContent=(D.place?D.place+' · ':'')+monName(D.month)+' · ن8';
+  $('sb').textContent=(D.place?D.place+' · ':'')+monName(D.month)+(D.me&&D.me.name?' · '+D.me.name:'')+' · ن9';
   var nav=$('nav');nav.hidden=false;nav.innerHTML='';
   [['cards','البطاقات','M4 6h16v12H4z M4 10h16'],['plus','صرف',''],['day','صرف اليوم','M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18'],['report','تقرير','M5 19V9 M12 19V5 M19 19v-7']].forEach(function(t){
     var b=el('button',{cls:(VIEW===t[0]?'on ':'')+(t[0]==='plus'?'plus':''),type:'button'});
@@ -247,6 +251,7 @@ function kpis(app){
 }
 
 function viewCards(app){
+  if(D.users&&pendingDevices())app.appendChild(el('div',{cls:'ok',style:'background:#FEF5E7;color:#B7791F;cursor:pointer',onclick:function(){VIEW='report';render();scrollTo(0,0)}},['📱 '+pendingDevices()+' جهاز جديد عايز يفتح البرنامج ومستني موافقتك. اضغط هنا.']));
   kpis(app);
   var rev=D.cards.filter(function(x){return x.review}).length;
   if(rev)app.appendChild(el('div',{cls:'ok',style:'background:#FEF5E7;color:#B7791F;cursor:pointer',onclick:function(){FILTER='review';render()}},['⚠️ '+rev+' بطاقة محتاجة مراجعة من الدفتر. اضغط هنا تشوفها.']));
@@ -257,7 +262,7 @@ function viewCards(app){
   [['all','الكل'],['debt','عليهم فلوس'],['near','قربت تخلص'],['neg','خدت زيادة'],['done','خلّصت'],['review','محتاجة مراجعة']].forEach(function(f){chips.appendChild(el('button',{cls:FILTER===f[0]?'on':'',type:'button',text:f[1],onclick:function(){FILTER=f[0];render()}}))});
   app.appendChild(chips);
   var box=el('div',{cls:'card list'});app.appendChild(box);
-  app.appendChild(el('button',{cls:'btn o np',type:'button',text:'+ بطاقة جديدة',onclick:function(){if(!ONLINE)return needNet();cardSheet(null)}}));
+  if(isOwner())app.appendChild(el('button',{cls:'btn o np',type:'button',text:'+ بطاقة جديدة',onclick:function(){if(!ONLINE)return needNet();cardSheet(null)}}));
   function draw(){
     box.innerHTML='';var q=norm(Q);
     var list=D.cards.filter(function(x){
@@ -295,13 +300,14 @@ function detail(id){
   b.appendChild(el('h2',{text:'حركات الشهر ده',style:'margin:14px 0 6px'}));
   var l=el('div',{cls:'card list'});b.appendChild(l);
   if(!mv.length)l.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'لسه مفيش حركات الشهر ده'})]));
-  mv.forEach(function(m){l.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:dm(m.move_date)+(m.pending?' ⏳':'')}),el('small',{text:m.pending?'مستنية النت':m.source==='whatsapp'?'من الواتساب':'من البرنامج'})]),el('div',{},[el('b',{text:moveTxt(m)+'  '}),el('button',{cls:'btn o s',type:'button',text:'🧾',title:'إيصال',onclick:function(){receipt(m)}}),' ',current()?el('button',{cls:'btn o s',type:'button',text:'امسح',onclick:function(){voidMove(m,function(){s.remove();detail(id)})}}):null])]))});
+  mv.forEach(function(m){l.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:dm(m.move_date)+(m.pending?' ⏳':'')}),el('small',{text:m.pending?'مستنية النت':(m.source==='whatsapp'?'من الواتساب':'من البرنامج')+(D.who&&m.user_id&&D.who[m.user_id]?' · '+D.who[m.user_id]:'')})]),el('div',{},[el('b',{text:moveTxt(m)+'  '}),el('button',{cls:'btn o s',type:'button',text:'🧾',title:'إيصال',onclick:function(){receipt(m)}}),' ',canVoid(m)?el('button',{cls:'btn o s',type:'button',text:'امسح',onclick:function(){voidMove(m,function(){s.remove();detail(id)})}}):null])]))});
   if(current())b.appendChild(el('div',{cls:'row2',style:'margin-top:12px'},[el('button',{cls:'btn',type:'button',text:'سجّل صرف',onclick:function(){s.remove();takeSheet(id)}}),el('button',{cls:'btn t',type:'button',text:'سجّل دفع',onclick:function(){s.remove();paySheet(id)}})]));
   b.appendChild(el('button',{cls:'btn o',type:'button',style:'margin-top:8px',text:'📄 كشف حساب (اطبع / واتساب)',onclick:function(){statement(id)}}));
-  if(current())b.appendChild(el('button',{cls:'btn o',type:'button',style:'margin-top:8px',text:'تعديل البطاقة',onclick:function(){if(!ONLINE)return needNet();s.remove();cardSheet(id)}}));
+  if(current()&&isOwner())b.appendChild(el('button',{cls:'btn o',type:'button',style:'margin-top:8px',text:'تعديل البطاقة',onclick:function(){if(!ONLINE)return needNet();s.remove();cardSheet(id)}}));
   var s=sheet(x.serial+' · '+x.name,b);
 }
 
+function canVoid(m){if(!current())return false;if(isOwner())return true;return m.user_id===D.me.id&&Date.now()-new Date(m.created_at).getTime()<10*60000}
 function voidMove(m,after){ask('امسح '+moveTxt(m)+' يوم '+dm(m.move_date)+'؟','امسح','لا',function(){doVoid(m,after)})}
 function doVoid(m,after){
   if(m.pending){setQueue(queue().filter(function(x){return x.client_uid!==m.client_uid}));derive();render();after();toast('اتمسح ✓');return}
@@ -412,16 +418,42 @@ function viewDay(app){
 }
 
 function viewReport(app){
+  if(D.users)people(app);
   app.appendChild(el('h1',{text:'تقرير '+monName(D.month)}));
   var c=D.cards,sum=function(f){return c.reduce(function(s,x){return s+f(x)},0)};
   [['البطاقات',fmt(c.length)],['الأفراد',fmt(sum(function(x){return x.persons||0}))],['مرحّل له (الفرن مديون لهم)',fmt(sum(function(x){return Math.max(0,x.carried)}))+' رغيف'],['مرحّل عليهم',fmt(sum(function(x){return Math.max(0,-x.carried)}))+' رغيف'],['حصص الشهر',fmt(sum(function(x){return x.credit}))+' رغيف'],['اتصرف',fmt(sum(function(x){return x.taken}))+' رغيف'],['منهم دقيق',fmt(sum(function(x){return x.flour_kg||0}))+' كيلو'],['الباقي ليهم',fmt(sum(function(x){return Math.max(0,x.remaining)}))+' رغيف'],['خدوا زيادة',fmt(sum(function(x){return Math.max(0,-x.remaining)}))+' رغيف'],['💰 الآجل اللي على الزباين',fmt(sum(function(x){return Math.max(0,x.debt||0)}))+' جنيه']].forEach(function(r){app.appendChild(el('div',{cls:'pl'},[el('span',{text:r[0]}),el('b',{text:r[1]})]))});
   var ms=[],a=D.start_month.slice(0,7),b=localToday().slice(0,7);while(a<=b){ms.push(a);var y=Number(a.slice(0,4)),m=Number(a.slice(5,7))+1;if(m>12){m=1;y++}a=y+'-'+String(m).padStart(2,'0')}
   if(ms.length>1){var sel=el('select',{},ms.reverse().map(function(m){return el('option',{value:m,text:monName(m)})}));sel.value=D.month;sel.onchange=function(){reload(sel.value===localToday().slice(0,7)?'':sel.value).catch(function(){needNet();sel.value=D.month})};app.appendChild(el('div',{style:'margin:14px 0'},[lab('شهر تاني',sel)]))}
-  app.appendChild(el('button',{cls:'btn t np',type:'button',style:'margin-top:14px',text:'تنزيل Excel',onclick:excel}));
+  if(isOwner())app.appendChild(el('button',{cls:'btn t np',type:'button',style:'margin-top:14px',text:'تنزيل Excel',onclick:excel}));
   app.appendChild(el('button',{cls:'btn o np',type:'button',style:'margin-top:8px',text:'طباعة',onclick:function(){window.print()}}));
   var t=el('table');t.appendChild(el('tr',{},['م','الاسم','عدد','مرحّل','حصة','اتصرف','الباقي','آجل ج'].map(function(h){return el('th',{text:h})})));
   c.forEach(function(x){t.appendChild(el('tr',{},[el('td',{cls:'n',text:x.serial}),el('td',{text:x.name}),el('td',{cls:'n',text:x.persons==null?'-':x.persons}),el('td',{text:carTxt(x.carried)}),el('td',{cls:'n',text:fmt(x.credit)}),el('td',{cls:'n',text:fmt(x.taken)}),el('td',{cls:x.remaining<0?'neg':'',text:balTxt(x.remaining)}),el('td',{cls:'n'+((x.debt||0)>0.004?' neg':''),text:(x.debt||0)>0.004?fmt(x.debt):'-'})]))});
   app.appendChild(el('div',{cls:'card scroll',style:'margin-top:14px'},[t]));
+}
+
+// v7: the owner's people and devices.
+function pendingDevices(){var n=0;(D.users||[]).forEach(function(u){u.devices.forEach(function(d){if(d.status==='pending')n++})});return n}
+function op(name,data,ok){if(!ONLINE)return needNet();call(name,data).then(function(d){setBase(d);render();if(ok)ok(d)}).catch(function(e){tell(e.server?e.message:'مفيش نت')})}
+function showPin(d){if(!d.new_pin)return;var t='كود '+d.pin_for+' في برنامج '+D.name+': '+d.new_pin+'\n'+location.origin+location.pathname+'?t='+tok+'\nالكود ده ليك إنت بس، وبيشتغل على موبايلك بس. ما تديهوش لحد.';
+  var b=el('div',{},[el('p',{style:'font-size:15px;line-height:1.9;margin:0 0 10px',text:'الكود الجديد بتاع '+d.pin_for+':'}),el('div',{style:'font-size:30px;font-weight:700;letter-spacing:4px;text-align:center;margin:6px 0 12px',text:d.new_pin}),el('p',{cls:'mut',text:'ابعتهوله دلوقتي. مش هيظهر تاني، ولو ضاع اعمل له كود جديد. أول موبايل يفتح بيه البرنامج هيتسجل باسمه، وأي موبايل تاني هيستنى موافقتك.'}),
+    el('button',{cls:'btn',type:'button',text:'💬 ابعته واتساب',onclick:function(){sendWa(t)}})]);sheet('كود '+d.pin_for,b);
+  if(D.me&&d.pin_user===D.me.id){PIN=d.new_pin;if(getPin())setPin(d.new_pin)}}
+function people(app){
+  app.appendChild(el('h1',{text:'👥 الموظفين والأجهزة'}));
+  var pd=pendingDevices();if(pd)app.appendChild(el('div',{cls:'err',style:'background:#FEF5E7;color:#B7791F'},['📱 '+pd+' جهاز جديد مستني موافقتك تحت.']));
+  var box=el('div',{cls:'card list'});app.appendChild(box);
+  D.users.forEach(function(u){
+    var head=el('div',{cls:'it'},[el('div',{cls:'w'},[el('b',{text:u.name+(u.role==='owner'?' (صاحب المخبز)':'')}),el('small',{text:(u.active?'شغال':'موقوف')+' · '+u.devices.filter(function(x){return x.status==='approved'}).length+' جهاز'})]),
+      el('div',{},[el('button',{cls:'btn o s',type:'button',text:'كود جديد',onclick:function(){ask('كود جديد لـ'+u.name+'؟ القديم هيتلغي'+(u.id===D.me.id?'.':'، وأجهزته هتتمسح ويتسجل أول جهاز يفتح بالكود الجديد.'),'أيوه','لا',function(){op('user_pin',{id:u.id},showPin)})}}),' ',
+        u.role==='staff'?el('button',{cls:'btn o s',type:'button',text:u.active?'إيقاف':'تشغيل',onclick:function(){op('user_active',{id:u.id,active:!u.active})}}):null])]);
+    box.appendChild(head);
+    u.devices.forEach(function(d){box.appendChild(el('div',{cls:'it',style:'padding-right:22px;background:'+(d.status==='pending'?'#FEF5E7':'')},[el('div',{cls:'w'},[el('span',{text:'📱 '+(d.label||'جهاز')}),el('small',{text:(d.status==='approved'?'✅ مسموح':d.status==='pending'?'⏳ مستني موافقتك':'⛔ ممنوع')+' · من '+dmy(d.created_at.slice(0,10))+(d.last_seen?' · آخر دخول '+dmy(d.last_seen.slice(0,10))+' '+hm(d.last_seen):'')})]),
+      el('div',{},[d.status!=='approved'?el('button',{cls:'btn s',type:'button',text:'موافق',onclick:function(){op('device_status',{id:d.id,status:'approved'})}}):null,' ',d.status!=='blocked'?el('button',{cls:'btn o s',type:'button',text:'امنعه',onclick:function(){ask('تمنع الجهاز ده؟ مش هيقدر يفتح البرنامج تاني.','امنعه','لا',function(){op('device_status',{id:d.id,status:'blocked'})})}}):null])]))});
+  });
+  var nm=el('input',{type:'text',placeholder:'اسم الموظف'});
+  var f=el('form',{style:'margin:10px 0 18px'},[lab('إضافة موظف',nm),el('button',{cls:'btn t',type:'submit',text:'+ ضيف موظف واعمله كود'})]);
+  f.onsubmit=function(e){e.preventDefault();var n=nm.value.trim();if(!n){nm.focus();return}op('user_add',{name:n},showPin)};app.appendChild(f);
+  app.appendChild(el('p',{cls:'mut',text:'كل واحد ليه كوده. الكود بيشتغل على موبايله بس، وأي موبايل جديد بيستنى موافقتك هنا. الموظف يقدر يسجّل ويشوف، لكن ما يعدّلش بطاقات ولا ينزّل Excel، وما يمسحش غير اللي سجّله بنفسه خلال 10 دقايق.'}));
 }
 
 function excel(){
@@ -452,9 +484,16 @@ function askPin(note,locked){msg.hidden=false;msg.textContent='';$('app').hidden
 function load(pin,keep){
   var cached=pin&&loadCache();
   if(cached&&!D){PIN=pin;BASE=cached;derive();show()}else{msg.hidden=false;msg.textContent='جاري التحميل…'}
-  fetch(API+'?t='+tok,{cache:'no-store',headers:pin?{'x-pin':pin}:{}}).then(function(r){
+  fetch(API+'?t='+tok,{cache:'no-store',headers:HD(pin||'')}).then(function(r){
     if(r.status===401||r.status===429)return r.json().catch(function(){return{}}).then(function(j){setPin('');ls(':d',null);D=null;
       if(r.status===429||j.error==='locked')askPin('محاولات غلط كتير. استنى ربع ساعة وجرب تاني، أو اكتب «كود» على واتساب باشكاتب.',true);else if(j.error==='wrong')askPin('الكود مش صح. باقي '+j.left+' محاولات.');else askPin('')});
+    if(r.status===403)return r.json().catch(function(){return{}}).then(function(j){D=null;$('app').hidden=true;$('nav').hidden=true;msg.hidden=false;msg.innerHTML='';
+      var inApp=/WhatsApp|FBAN|FB_IAB|; wv\)/.test(navigator.userAgent);
+      msg.appendChild(el('div',{cls:'pin'},[el('h2',{text:j.error==='device_blocked'?'⛔ الجهاز ده ممنوع':'📱 جهاز جديد'}),
+        el('p',{style:'line-height:1.9',text:j.error==='device_blocked'?'صاحب المخبز منع الجهاز ده من فتح البرنامج.':'الكود ده بتاع '+(j.name||'')+' ومتسجل على موبايل تاني. الجهاز ده مستني موافقة صاحب المخبز، ولما يوافق افتح البرنامج تاني.'}),
+        inApp?el('p',{cls:'err',text:'إنت فاتح البرنامج من جوه الواتساب، والواتساب ما بيفتكرش الجهاز. افتح اللينك في كروم (النقط التلاتة فوق ← فتح في Chrome).'}):null,
+        el('button',{cls:'btn',type:'button',text:'جرّب تاني',onclick:function(){load(pin,keep)}})]))});
+    if(r.status===400)return r.json().catch(function(){return{}}).then(function(){msg.hidden=false;msg.textContent='الموبايل ده مش بيسمح للبرنامج يتعرّف عليه. افتح اللينك في كروم.'});
     if(!r.ok)throw new Error('http '+r.status);
     return r.json().then(function(d){PIN=pin;if(pin&&keep)setPin(pin);setBase(d);show();return flush()})})
   .catch(function(){if(D){ONLINE=false;render()}else msg.textContent='مفيش نت. البرنامج محتاج نت عشان يفتح، اتأكد من النت وافتحه تاني.'})}
