@@ -77,7 +77,7 @@ select{font-family:var(--f);font-size:14px;padding:6px 10px;border:1px solid var
 <script>
 (function(){
 var API='https://vuqydfqlfnzfwsosbrmo.supabase.co/functions/v1/bk-ledger';
-var CUR={EGP:'جنيه',USD:'دولار',EUR:'يورو',SAR:'ريال',AED:'درهم',GBP:'إسترليني',KWD:'دينار كويتي',QAR:'ريال قطري'};
+var CUR={EGP:'جنيه',USD:'دولار',EUR:'يورو',SAR:'ريال',AED:'درهم',GBP:'إسترليني',KWD:'دينار كويتي',QAR:'ريال قطري',GLD:'جرام ذهب'};
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var PERSONAL='شخصي',D=null,tab='sum',fMonth='',fProj='',fKind='';
 function cur(c){return CUR[c]||c}
@@ -142,8 +142,15 @@ function viewPer(){
 }
 function viewProj(){var v=el('div');v.appendChild(box('كل المشاريع – من أول التسجيل',table([{t:'المشروع'},{t:'العملة'},{t:'مصروفات',n:1},{t:'إيرادات',n:1},{t:'الصافي',n:1}],projRows(''))));var m=ym(D.today);v.appendChild(box(ymName(m),table([{t:'المشروع'},{t:'العملة'},{t:'مصروفات',n:1},{t:'إيرادات',n:1},{t:'الصافي',n:1}],projRows(m))));return v}
 function viewBud(){if(!D.budgets.length)return box('الموازنة',el('div',{cls:'empty',text:'لسه مفيش موازنة مسجلة. ابعت على الواتساب مثلاً: موازنة تنقلات 2000'}));var v=el('div');v.appendChild(box('إجمالي كل مجموعة',budSummary()));budGroups().forEach(function(g){v.appendChild(box(g.name+' – '+perLabel(g.period)+' ('+cur(g.currency)+')',table([{t:'البند'},{t:'الموازنة',n:1},{t:'الفعلي',n:1},{t:'الباقي',n:1},{t:'النسبة'}],g.items.map(function(x){return [x.b.category,fmt(x.b.amount),fmt(x.a),diffCell(Number(x.b.amount),x.a),meter(x.a,Number(x.b.amount))]}))))});v.appendChild(el('div',{cls:'note',text:'البنود الشهرية بتتقارن بمصروف الشهر الحالي، والبنود السنوية بمصروف السنة كلها.'}));return v}
+var STAT={active:'نشطة',dormant:'خاملة',closed:'مقفولة'};
+function stTxt(w){return STAT[w.status||'active']||''}
 function viewWal(){var ws=D.wallets||[];if(!ws.length)return box('المحافظ',el('div',{cls:'empty',text:'لسه مفيش محافظ. ابعت على الواتساب مثلاً: ضيف محفظة كاش بالجنيه رصيدها 5000'}));
-  return box('أرصدة المحافظ',table([{t:'المحفظة'},{t:'العملة'},{t:'رصيد أول المدة',n:1},{t:'الرصيد الحالي',n:1}],ws.map(function(w){return [w.name+(w.is_default?' (الأساسية)':''),cur(w.currency),fmt(w.opening_balance),{t:fmt(w.balance),cls:Number(w.balance)<0?'neg':'pos'}]})));}
+  var v=el('div'),tot={},order=[],g={};
+  ws.forEach(function(w){if(w.track_balance!==false&&w.status!=='closed')tot[w.currency]=(tot[w.currency]||0)+Number(w.balance);var k=w.institution||w.name;if(!g[k]){g[k]=[];order.push(k)}g[k].push(w)});
+  v.appendChild(box('إجمالي المحافظ (من غير المقفولة واللي بيانات بس)',table([{t:'العملة'},{t:'الإجمالي',n:1}],Object.keys(tot).sort().map(function(c){return [cur(c),{t:fmt(tot[c]),cls:tot[c]<0?'neg':'pos'}]}))));
+  order.forEach(function(k){v.appendChild(box(k,table([{t:'المحفظة'},{t:'رقم الحساب'},{t:'الكارت'},{t:'العملة'},{t:'الحالة'},{t:'رصيد أول المدة',n:1},{t:'الرصيد الحالي',n:1}],g[k].map(function(w){var data=w.track_balance===false;return [(w.description||w.name)+(w.is_default?' (الأساسية)':''),w.account_ref||'',w.card_last4?(/^\d+$/.test(w.card_last4)?'**** '+w.card_last4:w.card_last4):'',cur(w.currency),data?'بيانات بس':stTxt(w),data?'':fmt(w.opening_balance),data?'':{t:fmt(w.balance),cls:Number(w.balance)<0?'neg':'pos'}]}))))});
+  v.appendChild(el('div',{cls:'note',text:'«بيانات بس» = محفوظة كمرجع (تأمين ومعاشات) من غير رصيد. تقدر تكتب على الواتساب مثلاً: «خلي محفظة كذا خاملة» أو «رصيد أول المدة لمحفظة كذا 5000».'}));
+  return v}
 var TABS=[['sum','الملخص',viewSum],['tx','الحركات',viewTx],['wal','المحافظ',viewWal],['per','الحسابات الجارية',viewPer],['proj','المشاريع',viewProj],['bud','الموازنة',viewBud]];
 function render(){
   var t=document.getElementById('tabs');t.textContent='';
@@ -155,7 +162,7 @@ function excel(){
   var wb=XLSX.utils.book_new();
   function add(name,aoa){var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!views']=[{rightToLeft:true}];ws['!cols']=aoa[0].map(function(){return{wch:18}});XLSX.utils.book_append_sheet(wb,ws,name)}
   add('الحركات',[['التاريخ','النوع','البند','البيان','الشخص','الحركة','المشروع','المحفظة','المبلغ','العملة','سعر الصرف']].concat(D.entries.slice().reverse().map(function(e){return[e.entry_date,kindAr(e),e.category||'',e.kind==='transfer'?what(e):(e.note||''),e.person||'',e.kind==='person'?(e.direction==='gave'?'اديته':'استلمت منه'):e.kind==='transfer'?(e.direction==='out'?'خارج':'داخل'):'',e.project,wName(e.wallet_id),Number(e.amount),e.currency,rateTxt(e)]})));
-  if((D.wallets||[]).length)add('المحافظ',[['المحفظة','العملة','رصيد أول المدة','الرصيد الحالي']].concat(D.wallets.map(function(w){return[w.name,w.currency,Number(w.opening_balance),Number(w.balance)]})));
+  if((D.wallets||[]).length)add('المحافظ',[['الجهة','المحفظة','رقم الحساب','الكارت','العملة','النوع','الحالة','رصيد أول المدة','الرصيد الحالي']].concat(D.wallets.map(function(w){var d=w.track_balance===false;return[w.institution||'',w.description||w.name,w.account_ref||'',w.card_last4||'',w.currency,w.kind||'',d?'بيانات بس':stTxt(w),d?'':Number(w.opening_balance),d?'':Number(w.balance)]})));
   var m=balances(),br=[['الشخص','العملة','الرصيد','الوضع']];Object.keys(m).sort().forEach(function(p){Object.keys(m[p]).sort().forEach(function(c){var v=m[p][c];br.push([p,c,Math.abs(v),Math.abs(v)<0.005?'متسوّي':v>0?'عليه (ليك عنده)':'له (عليك ليه)'])})});add('الحسابات الجارية',br);
   var g={};D.entries.forEach(function(e){if(e.kind==='person'||e.kind==='transfer')return;var k=ym(e.entry_date)+'|'+e.project+'|'+e.currency;g[k]=g[k]||{exp:0,inc:0};g[k][e.kind==='income'?'inc':'exp']+=Number(e.amount)});
   add('المشاريع',[['الشهر','المشروع','العملة','مصروفات','إيرادات','الصافي']].concat(Object.keys(g).sort().map(function(k){var a=k.split('|');return[a[0],a[1],a[2],g[k].exp,g[k].inc,g[k].inc-g[k].exp]})));
