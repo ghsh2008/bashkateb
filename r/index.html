@@ -225,7 +225,7 @@ function hm(iso){try{return new Date(iso).toLocaleTimeString('ar-EG',{hour:'nume
 
 function render(){
   var app=$('app');app.innerHTML='';
-  $('sb').textContent=(D.place?D.place+' · ':'')+monName(D.month)+(D.me&&D.me.name?' · '+D.me.name:'')+' · ن10';
+  $('sb').textContent=(D.place?D.place+' · ':'')+monName(D.month)+(D.me&&D.me.name?' · '+D.me.name:'')+' · ن11';
   var nav=$('nav');nav.hidden=false;nav.innerHTML='';
   [['cards','البطاقات','M4 6h16v12H4z M4 10h16'],['plus','صرف',''],['day','صرف اليوم','M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18'],['report','تقرير','M5 19V9 M12 19V5 M19 19v-7']].forEach(function(t){
     var b=el('button',{cls:(VIEW===t[0]?'on ':'')+(t[0]==='plus'?'plus':''),type:'button'});
@@ -444,12 +444,13 @@ function people(app){
   var box=el('div',{cls:'card list'});app.appendChild(box);
   D.users.forEach(function(u){
     var head=el('div',{cls:'it'},[el('div',{cls:'w'},[el('b',{text:u.name+(u.role==='owner'?' (صاحب المخبز)':'')}),el('small',{text:(u.active?'شغال':'موقوف')+' · '+u.devices.filter(function(x){return x.status==='approved'}).length+' جهاز'})]),
-      el('div',{},[el('button',{cls:'btn o s',type:'button',text:'كود جديد',onclick:function(){ask('كود جديد لـ'+u.name+'؟ القديم هيتلغي'+(u.id===D.me.id?'.':'، وأجهزته هتتمسح ويتسجل أول جهاز يفتح بالكود الجديد.'),'أيوه','لا',function(){op('user_pin',{id:u.id},showPin)})}}),' ',
-        u.role==='staff'?el('button',{cls:'btn o s',type:'button',text:u.active?'إيقاف':'تشغيل',onclick:function(){op('user_active',{id:u.id,active:!u.active})}}):null])]);
+      el('div',{},[u.id!==D.me.id?el('button',{cls:'btn o s',type:'button',text:'كود جديد',onclick:function(){ask('تعمل كود جديد لـ'+u.name+'؟\n\nالكود اللي معاه دلوقتي هيبطل يشتغل، ومش هيدخل غير بالكود الجديد اللي هتبعتهوله.\nاستخدمها بس لو الكود بتاعه اتسرق أو نسيه.','أيوه، كود جديد','لا',function(){op('user_pin',{id:u.id},showPin)})}}):null,' ',
+        u.role==='staff'?el('button',{cls:'btn o s',type:'button',text:u.active?'إيقاف':'تشغيل',onclick:function(){if(!u.active)return op('user_active',{id:u.id,active:true});ask('توقف '+u.name+'؟\n\nمش هيقدر يفتح البرنامج خالص لحد ما تدوس «تشغيل» تاني.','أيوه، وقّفه','لا',function(){op('user_active',{id:u.id,active:false})})}}):null])]);
     box.appendChild(head);
     u.devices.forEach(function(d){box.appendChild(el('div',{cls:'it',style:'padding-right:22px;background:'+(d.status==='pending'?'#FEF5E7':'')},[el('div',{cls:'w'},[el('span',{text:'📱 '+(d.label||'جهاز')+(d.id===D.me.dev?' (الموبايل ده)':'')}),el('small',{text:(d.status==='approved'?'✅ مسموح':d.status==='pending'?'⏳ مستني موافقتك':'⛔ ممنوع')+' · من '+dmy(d.created_at.slice(0,10))+(d.last_seen?' · آخر دخول '+dmy(d.last_seen.slice(0,10))+' '+hm(d.last_seen):'')})]),
       el('div',{},[d.status!=='approved'?el('button',{cls:'btn s',type:'button',text:'موافق',onclick:function(){op('device_status',{id:d.id,status:'approved'})}}):null,' ',d.status!=='blocked'&&d.id!==D.me.dev?el('button',{cls:'btn o s',type:'button',text:'امنعه',onclick:function(){ask('تمنع الجهاز ده؟ مش هيقدر يفتح البرنامج تاني.','امنعه','لا',function(){op('device_status',{id:d.id,status:'blocked'})})}}):null])]))});
   });
+  app.appendChild(el('p',{cls:'mut',style:'margin:6px 0 12px',text:'لو نسيت كودك إنت، ابعت كلمة «كود» على واتساب باشكاتب ويوصلك كود جديد.'}));
   var nm=el('input',{type:'text',placeholder:'اسم الموظف'});
   var f=el('form',{style:'margin:10px 0 18px'},[lab('إضافة موظف',nm),el('button',{cls:'btn t',type:'submit',text:'+ ضيف موظف واعمله كود'})]);
   f.onsubmit=function(e){e.preventDefault();var n=nm.value.trim();if(!n){nm.focus();return}op('user_add',{name:n},showPin)};app.appendChild(f);
@@ -489,8 +490,8 @@ function load(pin,keep){
       if(r.status===429||j.error==='locked')askPin('محاولات غلط كتير. استنى ربع ساعة وجرب تاني، أو اكتب «كود» على واتساب باشكاتب.',true);else if(j.error==='wrong')askPin('الكود مش صح. باقي '+j.left+' محاولات.');else askPin('')});
     if(r.status===403)return r.json().catch(function(){return{}}).then(function(j){D=null;$('app').hidden=true;$('nav').hidden=true;msg.hidden=false;msg.innerHTML='';
       var inApp=/WhatsApp|FBAN|FB_IAB|; wv\)/.test(navigator.userAgent);
-      msg.appendChild(el('div',{cls:'pin'},[el('h2',{text:j.error==='device_blocked'?'⛔ الجهاز ده ممنوع':'📱 جهاز جديد'}),
-        el('p',{style:'line-height:1.9',text:j.error==='device_blocked'?'صاحب المخبز منع الجهاز ده من فتح البرنامج.':'الكود ده بتاع '+(j.name||'')+' ومتسجل على موبايل تاني. الجهاز ده مستني موافقة صاحب المخبز، ولما يوافق افتح البرنامج تاني.'}),
+      msg.appendChild(el('div',{cls:'pin'},[el('h2',{text:j.error==='stopped'?'⏸️ الكود ده موقوف':j.error==='device_blocked'?'⛔ الجهاز ده ممنوع':'📱 جهاز جديد'}),
+        el('p',{style:'line-height:1.9',text:j.error==='stopped'?'الكود ده بتاع '+(j.name||'')+'، وصاحب المخبز موقّفه. اطلب منه يدوس «تشغيل» قدام اسمك في صفحة «تقرير».':j.error==='device_blocked'?'صاحب المخبز منع الجهاز ده من فتح البرنامج.':'الكود ده بتاع '+(j.name||'')+' ومتسجل على موبايل تاني. الجهاز ده مستني موافقة صاحب المخبز، ولما يوافق افتح البرنامج تاني.'}),
         inApp?el('p',{cls:'err',text:'إنت فاتح البرنامج من جوه الواتساب، والواتساب ما بيفتكرش الجهاز. افتح اللينك في كروم (النقط التلاتة فوق ← فتح في Chrome).'}):null,
         el('button',{cls:'btn',type:'button',text:'جرّب تاني',onclick:function(){load(pin,keep)}})]))});
     if(r.status===400)return r.json().catch(function(){return{}}).then(function(){msg.hidden=false;msg.textContent='الموبايل ده مش بيسمح للبرنامج يتعرّف عليه. افتح اللينك في كروم.'});
