@@ -368,8 +368,20 @@ function settingsSheet(){
   var s=sheet('الإعدادات',f)}
 function bakeryReport(app){
   app.appendChild(el('h1',{text:'🥖 المخابز – '+monName(D.month)}));var box=el('div',{cls:'card list'});app.appendChild(box);
+  if(current()&&isOwner())app.appendChild(el('button',{cls:'btn t np',type:'button',style:'margin-top:8px',text:'🥖 رحّل دقيق الشهر للمخابز',onclick:monthToBakeries}));
   bakeries().forEach(function(b){var mv=D.moves.filter(function(m){return m.kind==='flour'&&m.bakery===b.key});var kg=sum(mv,function(m){return Number(m.flour_kg)});
     box.appendChild(el('div',{cls:'it click',onclick:function(){bakerySheet(b,mv)}},[el('div',{cls:'w'},[el('b',{text:b.name}),el('small',{text:mv.length+' حركة'})]),el('b',{text:fmt(kg)+' ك'+sacks(kg)})]))})}
+// Once a month: every card set to «عيش – مخبز X» sends what it has left this month to its bakery, in one go after a preview.
+function monthToBakeries(){
+  var list=D.cards.filter(function(c){return c.takes&&c.takes!=='flour'&&c.remaining>0.004&&bakeries().some(function(b){return b.key===c.takes})});
+  var w=el('div');if(!list.length){w.appendChild(el('p',{text:'مفيش بطاقات محدد لها مخبز وفاضلها دقيق الشهر ده. حدد المخبز من «تعديل البطاقة» ← «بياخد إيه؟».'}));sheet('ترحيل الدقيق للمخابز',w);return}
+  bakeries().forEach(function(b){var cs=list.filter(function(c){return c.takes===b.key});if(!cs.length)return;var kg=sum(cs,function(c){return c.remaining});
+    w.appendChild(el('h2',{text:b.name+' – '+fmt(kg)+' ك'+sacks(kg),style:'margin:10px 0 6px'}));var l=el('div',{cls:'card list'});cs.forEach(function(c){l.appendChild(el('div',{cls:'it'},[el('span',{text:c.serial+' '+c.name}),el('b',{text:fmt(c.remaining)+' ك'})]))});w.appendChild(l)});
+  var cr=el('input',{type:'checkbox',style:'width:auto'});w.appendChild(el('label',{style:'display:flex;gap:8px;align-items:center;margin:10px 0'},[cr,el('span',{text:'الرسوم آجل على الزباين (لسه ما دفعوهاش)'})]));
+  var er=el('div');w.appendChild(er);var sb=el('button',{cls:'btn',type:'button',text:'رحّل '+list.length+' بطاقة ('+fmt(sum(list,function(c){return c.remaining}))+' ك)'});w.appendChild(sb);
+  sb.onclick=function(){sb.disabled=true;var p=Promise.resolve(null);list.forEach(function(c){p=p.then(function(){return call('flour',{card_id:c.id,kg:c.remaining,fee:'',on_credit:cr.checked,bakery:c.takes,receiver:bakeryName(c.takes),client_uid:uid()})})});
+    p.then(function(d){D=d;render();s.remove();toast('✓ اترحّل دقيق '+list.length+' بطاقة للمخابز')}).catch(function(e2){sb.disabled=false;reload(MONTH).catch(function(){});er.innerHTML='';er.appendChild(el('div',{cls:'err',text:(e2.server?e2.message:'مفيش نت')+' — راجع اللي اترحّل قبل ما تعيد.'}))})};
+  var s=sheet('ترحيل دقيق '+monName(D.month)+' للمخابز',w)}
 function bakerySheet(b,mv){var w=el('div');var kg=sum(mv,function(m){return Number(m.flour_kg)});
   w.appendChild(el('div',{cls:'pl big'},[el('span',{text:'إجمالي '+monName(D.month)}),el('b',{text:fmt(kg)+' ك'+sacks(kg)})]));
   var l=el('div',{cls:'card list',style:'margin-top:10px'});w.appendChild(l);if(!mv.length)l.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'مفيش دقيق اتبعت للمخبز ده الشهر ده'})]));
