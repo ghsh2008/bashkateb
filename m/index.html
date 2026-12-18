@@ -81,6 +81,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);border-col
 .list .it.click{cursor:pointer}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:30}
 nav.tabs button{background:none;border:0;color:var(--mut);font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px 6px;min-width:56px}
+nav.tabs.seven button{min-width:44px;padding:2px 2px;font-size:11px}
+.vc{padding:11px 13px;border-top:1px solid var(--line);cursor:pointer}.vc:first-child{border-top:0}.vc .top{display:flex;justify-content:space-between;gap:8px;align-items:center}.vc .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.vc .g3 div{background:var(--soft);border-radius:10px;padding:6px 8px}.vc .g3 small{display:block;color:var(--mut);font-size:11.5px}.vc .g3 b{font-size:15px;color:var(--navy);font-variant-numeric:tabular-nums}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--navy);font-weight:600}
 nav.tabs button{position:relative}nav.tabs button i.bd{position:absolute;top:0;left:50%;margin-left:6px;background:var(--red);color:#fff;font-style:normal;font-size:10.5px;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px}
@@ -110,6 +113,8 @@ form.pin .keep input{width:auto;margin:0}
 <script>
 (function(){
 var API='https://vuqydfqlfnzfwsosbrmo.supabase.co/functions/v1/bk-inv';
+// trucks (العربيات): bk-fleet, same token and code; shown only for clients with trucks
+var FAPI='https://vuqydfqlfnzfwsosbrmo.supabase.co/functions/v1/bk-fleet';var FL={enabled:false,vehicles:[],trips:[],vexpenses:[],fleet:[]};
 var D=null,PIN='',VIEW='home',SUB={};
 var T={opening:'رصيد أول المدة',purchase:'شراء',purchase_return:'مرتجع شراء',sale:'بيع',sale_return:'مرتجع بيع',fill:'تعبئة',transfer:'تحميل / نقل',adjust:'جرد',party_opening:'رصيد سابق'};
 var KIND={raw:'خام',supply:'عبوة فاضية',finished:'معبّأ'};
@@ -133,22 +138,100 @@ function totalOf(i){return D.stock.filter(function(s){return s.item_id===i}).red
 function bal(pid){return Number(D.balances[pid]||0)}
 function balTxt(p,b){if(Math.abs(b)<0.005)return 'متسوّي';if(p.kind==='customer')return b>0?'عليه '+fmt(b):'ليه عندنا '+fmt(-b);return b>0?'ليه علينا '+fmt(b):'عليه لينا '+fmt(-b)}
 function api(op,data){return fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:tok,pin:PIN,op:op,data:data})}).then(function(r){return r.json().then(function(j){if(!r.ok||!j.ok)throw new Error(j.error||'حصلت مشكلة، جرّب تاني');return j})})}
-function reload(then){return fetch(API+'?t='+tok,{cache:'no-store',headers:{'x-pin':PIN}}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){D=d;if(then)then();render()})}
+function reload(then){return fetch(API+'?t='+tok,{cache:'no-store',headers:{'x-pin':PIN}}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){D=d;return fget()}).then(function(){if(then)then();render()})}
 
 // ---------------------------------------------------------------- views
-var ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8"/>',stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8" fill="none" stroke="currentColor" stroke-width="1.8"/>',acc:'<path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8"/>',rep:'<path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2" fill="none" stroke="currentColor" stroke-width="1.8"/>',q:'<path d="M4 5h16v11H9l-5 4z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5 M12 14.6v.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'};
+var ICON={truck:'<path d="M2 6h11v10H2z M13 9h4l4 4v3h-8 M6 19a2 2 0 1 0 0-.1 M17 19a2 2 0 1 0 0-.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8"/>',stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z M3 8l9 5 9-5 M12 13v8" fill="none" stroke="currentColor" stroke-width="1.8"/>',acc:'<path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8"/>',rep:'<path d="M4 20V10 M10 20V4 M16 20v-7 M22 20H2" fill="none" stroke="currentColor" stroke-width="1.8"/>',q:'<path d="M4 5h16v11H9l-5 4z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5 M12 14.6v.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'};
 function notes(){return D.notes||[]}
 function openQ(){return notes().filter(function(n){return n.kind==='question'&&n.status==='open'})}
 function newReplies(){return notes().filter(function(n){return n.kind==='note'&&n.reply&&!n.reply_seen_at})}
 function nav(){var n=$('nav');n.innerHTML='';n.hidden=false;
   var qn=openQ().length+newReplies().length;
-  [['home','الرئيسية'],['stock','المخازن'],['add','حركة'],['acc','الحسابات'],['rep','التقرير'],['q','أسئلة']].forEach(function(x){
+  var tabs=[['home','الرئيسية'],['stock','المخازن'],['add','حركة'],['acc','الحسابات'],['rep','التقرير'],['q','أسئلة']];
+  if(FL.enabled){tabs.splice(2,0,['truck','العربيات']);n.className='tabs np seven'}else n.className='tabs np';
+  tabs.forEach(function(x){
     var b=el('button',{cls:(VIEW===x[0]?'on ':'')+(x[0]==='add'?'plus':''),onclick:function(){go(x[0])}});
     if(x[0]==='add')b.appendChild(el('span',{text:'+'}));else b.innerHTML='<svg viewBox="0 0 24 24">'+ICON[x[0]]+'</svg>';
     if(x[0]==='q'&&qn)b.appendChild(el('i',{cls:'bd',text:String(qn)}));
     b.appendChild(el('div',{text:x[1]}));n.appendChild(b)})}
 function go(v,sub){VIEW=v;SUB=sub||{};window.scrollTo(0,0);render()}
-function render(){nav();var m=$('app');m.innerHTML='';({home:vHome,stock:vStock,add:vAdd,acc:vAcc,rep:vRep,log:vLog,set:vSet,stmt:vStmt,q:vQ})[VIEW](m)}
+function render(){nav();var m=$('app');m.innerHTML='';({home:vHome,stock:vStock,add:vAdd,acc:vAcc,rep:vRep,log:vLog,set:vSet,stmt:vStmt,q:vQ,truck:vTruck,veh:vVeh})[VIEW](m)}
+
+// ---------------------------------------------------------------- trucks (العربيات)
+function fget(){return fetch(FAPI+'?t='+tok,{cache:'no-store',headers:{'x-pin':PIN}}).then(function(r){return r.ok?r.json():null}).then(function(f){if(f)FL=f}).catch(function(){})}
+function fapi(op,data){return fetch(FAPI,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t:tok,pin:PIN,op:op,data:data})}).then(function(r){return r.json().then(function(j){if(!r.ok||!j.ok)throw new Error(j.error||'حصلت مشكلة، جرّب تاني');return j})})}
+function veh(id){return byId(FL.vehicles,id)||{name:'؟'}}
+function fsum(id){return FL.fleet.find(function(f){return f.id===id})||{}}
+function vsheet(title,body){var s=el('div',{cls:'sheet',onclick:function(e){if(e.target===s)s.remove()}});var inner=el('div');inner.appendChild(el('button',{cls:'x',text:'×',onclick:function(){s.remove()}}));inner.appendChild(el('h2',{text:title,style:'margin-bottom:12px'}));inner.appendChild(body);s.appendChild(inner);document.body.appendChild(s);return s}
+function flab(t,i){return el('label',{cls:'f'},[el('span',{text:t}),i])}
+function vSelect(val){var s=el('select');FL.vehicles.filter(function(v){return v.active}).forEach(function(v){var o=el('option',{value:v.id,text:v.name+(v.plate?' ('+v.plate+')':'')});if(v.id===val)o.selected=true;s.appendChild(o)});return s}
+function tripSheet(vid){if(!FL.vehicles.some(function(v){return v.active})){vehicleSheet();return}
+  var f=el('form');var er=el('div');f.appendChild(er);var vs=vSelect(vid);var dt=el('input',{type:'date',value:D.today,max:D.today});var n=el('input',{type:'text',inputmode:'decimal',value:'1'});
+  var mat=el('input',{list:'matl',placeholder:'رمل، زلط، ردم…'});var dl=el('datalist',{id:'matl'});['رمل','زلط','ردم','أسمنت','حديد','طوب','مخلفات'].concat(FL.trips.map(function(t){return t.material}).filter(Boolean)).filter(function(x,i,a){return a.indexOf(x)===i}).forEach(function(x){dl.appendChild(el('option',{value:x}))});
+  var to=el('input',{list:'sitel',placeholder:'الموقع أو المشروع'});var dl2=el('datalist',{id:'sitel'});FL.trips.map(function(t){return t.to_place}).filter(Boolean).filter(function(x,i,a){return a.indexOf(x)===i}).forEach(function(x){dl2.appendChild(el('option',{value:x}))});
+  var fr=el('input',{placeholder:'اختياري'});var q=el('input',{type:'text',inputmode:'decimal',placeholder:'اختياري'});var un=el('select');[['','—'],['متر','متر مكعب'],['طن','طن']].forEach(function(o){un.appendChild(el('option',{value:o[0],text:o[1]}))});
+  var am=el('input',{type:'text',inputmode:'decimal',placeholder:'قيمة النقلات لو ليها سعر'});var nt=el('input',{placeholder:'اختياري'});
+  [flab('العربية',vs),el('div',{cls:'row2'},[flab('التاريخ',dt),flab('عدد النقلات',n)]),flab('اتنقل إيه',mat),dl,flab('إلى (الموقع / المشروع)',to),dl2,flab('من',fr),el('div',{cls:'row2'},[flab('الكمية',q),flab('الوحدة',un)]),flab('القيمة (جنيه)',am),flab('ملاحظة',nt)].forEach(function(x){f.appendChild(x)});
+  var b=el('button',{cls:'btn',type:'submit',text:'تسجيل النقلة'});f.appendChild(b);
+  var sh=vsheet('نقلة جديدة',f);
+  f.onsubmit=function(ev){ev.preventDefault();er.innerHTML='';b.disabled=true;fapi('trip',{vehicle_id:Number(vs.value),trip_date:dt.value,trips:num(n.value),material:mat.value,to_place:to.value,from_place:fr.value,qty:q.value?num(q.value):null,unit:un.value,amount:am.value?num(am.value):null,note:nt.value}).then(function(){sh.remove();return reload()}).catch(function(e){b.disabled=false;er.appendChild(el('div',{cls:'err',text:e.message}))})}}
+function vexpSheet(vid){if(!FL.vehicles.some(function(v){return v.active})){vehicleSheet();return}
+  var f=el('form');var er=el('div');f.appendChild(er);var vs=vSelect(vid);var dt=el('input',{type:'date',value:D.today,max:D.today});
+  var cat=el('select');['تغيير زيت','سولار','بنزين','كاوتش','صيانة','قطع غيار','يومية سواق','ترخيص','غسيل','أخرى'].forEach(function(x){cat.appendChild(el('option',{value:x,text:x}))});
+  var am=el('input',{type:'text',inputmode:'decimal'});var od=el('input',{type:'text',inputmode:'numeric',placeholder:'اختياري، مهم مع تغيير الزيت'});var nt=el('input',{placeholder:'اختياري'});
+  [flab('العربية',vs),flab('التاريخ',dt),flab('نوع المصروف',cat),flab('المبلغ',am),flab('قراية العداد (كم)',od),flab('ملاحظة',nt)].forEach(function(x){f.appendChild(x)});
+  var b=el('button',{cls:'btn',type:'submit',text:'تسجيل المصروف'});f.appendChild(b);
+  var sh=vsheet('مصروف عربية',f);
+  f.onsubmit=function(ev){ev.preventDefault();er.innerHTML='';b.disabled=true;fapi('vexpense',{vehicle_id:Number(vs.value),exp_date:dt.value,category:cat.value,amount:num(am.value),odometer:od.value?num(od.value):null,note:nt.value}).then(function(){sh.remove();return reload()}).catch(function(e){b.disabled=false;er.appendChild(el('div',{cls:'err',text:e.message}))})}}
+function vehicleSheet(v){v=v||{};var f=el('form');var er=el('div');f.appendChild(er);
+  var nm=el('input',{value:v.name||'',placeholder:'مثلاً: القلاب الكبير'});var pl=el('input',{value:v.plate||'',placeholder:'اختياري'});var dr=el('input',{value:v.driver||'',placeholder:'اختياري'});var kd=el('input',{value:v.kind||'',placeholder:'قلاب، نقل، جامبو… (اختياري)'});var oil=el('input',{type:'text',inputmode:'numeric',value:v.oil_every_km||'',placeholder:'مثلاً 5000 (اختياري)'});
+  [flab('اسم العربية',nm),flab('النمرة',pl),flab('السواق',dr),flab('النوع',kd),flab('تغيير الزيت كل كام كيلو',oil)].forEach(function(x){f.appendChild(x)});
+  var b=el('button',{cls:'btn',type:'submit',text:v.id?'حفظ':'إضافة العربية'});f.appendChild(b);
+  var sh=vsheet(v.id?'تعديل العربية':'عربية جديدة',f);
+  f.onsubmit=function(ev){ev.preventDefault();er.innerHTML='';b.disabled=true;fapi('vehicle',{id:v.id,name:nm.value,plate:pl.value,driver:dr.value,kind:kd.value,oil_every_km:oil.value}).then(function(){sh.remove();return reload()}).catch(function(e){b.disabled=false;er.appendChild(el('div',{cls:'err',text:e.message}))})}}
+function oilTxt(v,f){if(!f.last_oil_date)return {t:'لسه مفيش تغيير زيت متسجل',c:'a'};var t='آخر زيت '+dmy(f.last_oil_date)+' · من ساعتها '+fmt(f.trips_since_oil)+' نقلة';var c='g';
+  if(v.oil_every_km&&f.last_oil_odometer!=null&&f.last_odometer!=null){var used=f.last_odometer-f.last_oil_odometer;if(used>0)t+=' · '+fmt(used)+' كم';if(used>=Number(v.oil_every_km))c='r'}return {t:t,c:c}}
+function vTruck(m){
+  m.appendChild(el('h1',{text:'العربيات – '+monName(D.today.slice(0,7))}));
+  var act=FL.vehicles.filter(function(v){return v.active});
+  var tm=FL.fleet.reduce(function(a,f){return a+(f.trips_month||0)},0),em=FL.fleet.reduce(function(a,f){return a+(f.expense_month||0)},0);
+  var oilM=FL.vexpenses.filter(function(e){return e.exp_date.slice(0,7)===D.today.slice(0,7)&&/زيت|فلتر/.test(e.category)}).length;
+  m.appendChild(el('div',{cls:'kpis'},[kpi('نقلات الشهر',tm),kpi('مصاريف العربيات',em,'r'),kpi('تغيير زيت الشهر',oilM),kpi('العربيات',act.length)]));
+  m.appendChild(el('div',{cls:'acts np'},[el('button',{cls:'btn',text:'+ نقلة',onclick:function(){tripSheet()}}),el('button',{cls:'btn t',text:'+ مصروف',onclick:function(){vexpSheet()}}),el('button',{cls:'btn o',text:'+ عربية',onclick:function(){vehicleSheet()}})]));
+  var c=card('كل عربية الشهر ده');
+  if(!act.length)c.appendChild(el('p',{cls:'hint',style:'padding:0 13px 12px',text:'لسه مفيش عربيات. اضغط «+ عربية»، أو ابعت على واتساب: «عندي قلاب نمرته … والسواق …».'}));
+  act.forEach(function(v){var f=fsum(v.id);var o=oilTxt(v,f);
+    c.appendChild(el('div',{cls:'vc',onclick:function(){go('veh',{v:v.id})}},[el('div',{cls:'top'},[el('div',{},[el('b',{text:'🚚 '+v.name}),el('small',{cls:'mut',text:'  '+[v.plate,v.driver].filter(Boolean).join(' · ')})]),el('span',{cls:'mut',text:'التفاصيل ‹'})]),
+      el('div',{cls:'g3'},[el('div',{},[el('small',{text:'نقلات'}),el('b',{text:fmt(f.trips_month||0)})]),el('div',{},[el('small',{text:'مصاريف'}),el('b',{text:fmt(f.expense_month||0)})]),el('div',{},[el('small',{text:'تغيير زيت'}),el('b',{text:fmt(f.oil_changes||0)+' مرة'})])]),
+      el('div',{style:'margin-top:7px'},[el('span',{cls:'tag '+o.c,text:o.t})])]))});
+  m.appendChild(c);
+  // trips per site this month
+  var sites={};FL.trips.filter(function(t){return t.trip_date.slice(0,7)===D.today.slice(0,7)}).forEach(function(t){var k=(t.to_place||'من غير موقع')+(t.material?' – '+t.material:'');sites[k]=(sites[k]||0)+Number(t.trips)});
+  var ks=Object.keys(sites);if(ks.length){var c2=card('النقلات حسب الموقع');var L=el('div',{cls:'list'});ks.sort(function(a,b){return sites[b]-sites[a]}).forEach(function(k){L.appendChild(el('div',{cls:'it'},[el('div',{cls:'w',text:k}),el('b',{text:fmt(sites[k])+' نقلة'})]))});c2.appendChild(L);m.appendChild(c2)}
+  m.appendChild(el('p',{cls:'hint',text:'ابعت على واتساب باشكاتب مثلاً: «القلاب الكبير عمل 4 نقلات رمل لموقع التجمع» أو «غيرت زيت الجامبو بـ 1200 والعداد 84000»، وهتظهر هنا.'}));
+}
+function vVeh(m){var v=veh(SUB.v);var f=fsum(v.id);var mo=SUB.m||D.today.slice(0,7);
+  m.appendChild(el('div',{cls:'row2 np',style:'margin-bottom:10px'},[el('button',{cls:'btn o s',text:'› رجوع للعربيات',onclick:function(){go('truck')}}),el('button',{cls:'btn o s',text:'تعديل بيانات العربية',onclick:function(){vehicleSheet(v)}})]));
+  m.appendChild(el('h1',{text:'🚚 '+v.name}));
+  m.appendChild(el('p',{cls:'mut',style:'margin:-6px 0 10px',text:[v.plate?'نمرة '+v.plate:'',v.driver?'السواق: '+v.driver:'',v.kind||'',v.oil_every_km?'الزيت كل '+fmt(v.oil_every_km)+' كم':''].filter(Boolean).join(' · ')}));
+  var months={};FL.trips.concat(FL.vexpenses).forEach(function(x){if((x.vehicle_id)===v.id)months[(x.trip_date||x.exp_date).slice(0,7)]=1});months[D.today.slice(0,7)]=1;
+  var ch=el('div',{cls:'chips'});Object.keys(months).sort().reverse().forEach(function(k){ch.appendChild(el('button',{cls:k===mo?'on':'',text:monName(k),onclick:function(){go('veh',{v:v.id,m:k})}}))});m.appendChild(ch);
+  var tr=FL.trips.filter(function(t){return t.vehicle_id===v.id&&t.trip_date.slice(0,7)===mo}),ex=FL.vexpenses.filter(function(e){return e.vehicle_id===v.id&&e.exp_date.slice(0,7)===mo});
+  var tn=tr.reduce(function(a,t){return a+Number(t.trips)},0),en=ex.reduce(function(a,e){return a+Number(e.amount)},0),oil=ex.filter(function(e){return /زيت|فلتر/.test(e.category)}).length;
+  m.appendChild(el('div',{cls:'kpis'},[kpi('النقلات',tn),kpi('المصاريف',en,'r'),kpi('تغيير الزيت',oil+' مرة'),kpi('آخر عداد',f.last_odometer!=null?fmt(f.last_odometer)+' كم':'—')]));
+  var o=oilTxt(v,f);m.appendChild(el('div',{cls:o.c==='r'?'err':o.c==='a'?'sum':'ok',text:(o.c==='r'?'⚠️ ميعاد تغيير الزيت عدّى · ':'')+o.t}));
+  m.appendChild(el('div',{cls:'row2 np',style:'margin-bottom:12px'},[el('button',{cls:'btn',text:'+ نقلة',onclick:function(){tripSheet(v.id)}}),el('button',{cls:'btn t',text:'+ مصروف',onclick:function(){vexpSheet(v.id)}})]));
+  var c=card('النقلات ('+fmt(tn)+')');var t=el('table');t.appendChild(el('tr',{},[el('th',{text:'التاريخ'}),el('th',{text:'النقلات'}),el('th',{text:'اتنقل'}),el('th',{text:'إلى'}),el('th',{cls:'np',text:''})]));
+  tr.slice().reverse().forEach(function(x){t.appendChild(el('tr',{},[el('td',{text:dmy(x.trip_date)}),el('td',{cls:'n',text:fmt(x.trips)}),el('td',{text:(x.material||'')+(x.qty?' ('+fmt(x.qty)+' '+(x.unit||'')+')':'')}),el('td',{},[x.to_place||'',x.from_place?el('small',{cls:'mut',style:'display:block',text:'من '+x.from_place}):null]),el('td',{cls:'np'},[el('button',{cls:'btn o s',title:'إلغاء النقلة',style:'padding:3px 9px',text:'×',onclick:function(){if(confirm('تلغي النقلة دي؟'))fapi('void',{id:x.id}).then(function(){return reload()}).catch(function(e){alert(e.message)})}})])]))});
+  if(!tr.length)t.appendChild(el('tr',{},[el('td',{colspan:'5',cls:'mut',text:'مفيش نقلات الشهر ده.'})]));
+  var sc=el('div',{cls:'scroll'});sc.appendChild(t);c.appendChild(sc);m.appendChild(c);
+  var c2=card('المصاريف ('+fmt(en)+')');var t2=el('table');t2.appendChild(el('tr',{},[el('th',{text:'التاريخ'}),el('th',{text:'البند'}),el('th',{cls:'n',text:'المبلغ'}),el('th',{cls:'n',text:'العداد'})]));
+  ex.slice().reverse().forEach(function(x){t2.appendChild(el('tr',{},[el('td',{text:dmy(x.exp_date)}),el('td',{text:x.category+(x.note?' – '+x.note:'')}),el('td',{cls:'n',text:fmt(x.amount)}),el('td',{cls:'n',text:x.odometer!=null?fmt(x.odometer):'—'})]))});
+  if(!ex.length)t2.appendChild(el('tr',{},[el('td',{colspan:'4',cls:'mut',text:'مفيش مصاريف الشهر ده.'})]));
+  var sc2=el('div',{cls:'scroll'});sc2.appendChild(t2);c2.appendChild(sc2);m.appendChild(c2);
+  m.appendChild(el('p',{cls:'hint',text:'مصاريف العربية بتتحسب كمان في مصروفات الشركة في التقرير. لو مصروف غلط الغيه من «كل الحركات».'}));
+  m.appendChild(el('div',{cls:'row2 np'},[el('button',{cls:'btn',text:'طباعة / PDF',onclick:function(){window.print()}}),el('button',{cls:'btn o',text:'تنزيل Excel',onclick:function(){var aoa=[['العربية',v.name],['الشهر',monName(mo)],[],['التاريخ','النوع','البيان','الكمية / المبلغ','العداد']];tr.forEach(function(x){aoa.push([x.trip_date,'نقلة',(x.material||'')+' إلى '+(x.to_place||''),x.trips,''])});ex.forEach(function(x){aoa.push([x.exp_date,'مصروف',x.category,x.amount,x.odometer==null?'':x.odometer])});csv(v.name+' '+monName(mo),aoa)}})]));
+}
 
 // questions from the Bashkateb team, and messages to the team
 function vQ(m){
@@ -186,6 +269,9 @@ function vHome(m){
   D.stock.forEach(function(s){if(s.qty<-1e-6)al.push([item(s.item_id).name+' – '+loc(s.location_id).name,'بالسالب '+fmt(s.qty),'r'])});
   D.items.forEach(function(i){if(i.low_alert!=null&&i.active){var q=totalOf(i.id);if(q<=Number(i.low_alert))al.push([i.name,'فاضل '+fmt(q)+' '+i.unit,'a'])}});
   if(al.length){var c1=card('تنبيهات');var L=el('div',{cls:'list'});al.slice(0,10).forEach(function(a){L.appendChild(el('div',{cls:'it'},[el('div',{cls:'w',text:a[0]}),el('span',{cls:'tag '+a[2],text:a[1]})]))});c1.appendChild(L);m.appendChild(c1)}
+  if(FL.enabled){var ct=card('العربيات الشهر ده',el('button',{cls:'btn t s',text:'افتح',onclick:function(){go('truck')}}));var Lt=el('div',{cls:'list'});
+    FL.vehicles.filter(function(v){return v.active}).forEach(function(v){var f=fsum(v.id);Lt.appendChild(el('div',{cls:'it click',onclick:function(){go('veh',{v:v.id})}},[el('div',{cls:'w'},[el('div',{text:'🚚 '+v.name}),el('small',{text:'مصاريف '+fmt(f.expense_month||0)+(f.last_oil_date?' · آخر زيت '+dmy(f.last_oil_date):'')})]),el('b',{text:fmt(f.trips_month||0)+' نقلة'})]))});
+    if(!FL.vehicles.length)Lt.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'لسه مفيش عربيات متسجلة.'})]));ct.appendChild(Lt);m.appendChild(ct)}
   var c2=card('آخر الحركات',el('button',{cls:'btn o s',text:'كل الحركات',onclick:function(){go('log')}}));c2.appendChild(recent(8));m.appendChild(c2);
   m.appendChild(el('div',{cls:'row2 np'},[el('button',{cls:'btn o',text:'⚙ الأصناف والإعدادات',onclick:function(){go('set')}}),el('button',{cls:'btn o',text:'كل الحركات',onclick:function(){go('log')}})]));
   m.appendChild(el('p',{cls:'hint',text:'تقدر تبعت أي حركة على واتساب باشكاتب كتابة أو صورة، وهتظهر هنا. اضغط «تحديث» فوق عشان تشوف آخر حاجة.'}));
@@ -388,6 +474,10 @@ function vRep(m){
   b.appendChild(el('div',{style:'margin-top:8px;color:var(--navy);font-weight:600',text:'المصروفات'}));
   Object.keys(r.expenses).sort().forEach(function(k){pl(k,r.expenses[k])});if(!Object.keys(r.expenses).length)b.appendChild(el('div',{cls:'mut',text:'مفيش مصروفات.'}));
   pl('إجمالي المصروفات',r.expenses_total,'t');b.appendChild(el('div',{cls:'pl big'},[el('span',{text:'صافي الربح'}),el('b',{text:fmt(r.net)})]));
+  if(FL.enabled&&FL.vehicles.length){var cv=card('العربيات في '+monName(cur));var tv=el('table');tv.appendChild(el('tr',{},[el('th',{text:'العربية'}),el('th',{cls:'n',text:'النقلات'}),el('th',{cls:'n',text:'المصاريف'}),el('th',{cls:'n',text:'تغيير زيت'})]));
+    FL.vehicles.forEach(function(v){var tr=FL.trips.filter(function(t){return t.vehicle_id===v.id&&t.trip_date.slice(0,7)===cur}),ex=FL.vexpenses.filter(function(e){return e.vehicle_id===v.id&&e.exp_date.slice(0,7)===cur});if(!tr.length&&!ex.length&&!v.active)return;
+      tv.appendChild(el('tr',{},[el('td',{text:v.name}),el('td',{cls:'n',text:fmt(tr.reduce(function(a,t){return a+Number(t.trips)},0))}),el('td',{cls:'n',text:fmt(ex.reduce(function(a,e){return a+Number(e.amount)},0))}),el('td',{cls:'n',text:String(ex.filter(function(e){return /زيت|فلتر/.test(e.category)}).length)})]))});
+    var sv=el('div',{cls:'scroll'});sv.appendChild(tv);cv.appendChild(sv);m.appendChild(cv)}
   var c2=card('حركة الفلوس والبضاعة');var b2=el('div',{cls:'bd'});c2.appendChild(b2);m.appendChild(c2);
   [['المشتريات',r.purchases],['مرتجعات المشتريات',r.purchase_returns],['التحصيلات من العملاء',r.collections]].forEach(function(x){b2.appendChild(el('div',{cls:'pl'},[el('span',{text:x[0]}),el('b',{text:fmt(x[1])})]))});
   var w=Object.keys(r.waste_qty||{});if(w.length){b2.appendChild(el('div',{style:'margin-top:8px;color:var(--navy);font-weight:600',text:'الهالك (تعبئة وبيع سايب)'}));w.forEach(function(k){var i=item(Number(k));b2.appendChild(el('div',{cls:'pl'},[el('span',{text:i.name}),el('b',{text:fmt(r.waste_qty[k])+' '+i.unit})]))})}
@@ -457,7 +547,7 @@ if(!/^[a-f0-9]{24,64}$/.test(tok)){msg.textContent='الرابط ناقص. اف�
 var PK='bkinv:'+tok.slice(0,12);
 function getPin(){try{return localStorage.getItem(PK)||''}catch(e){return ''}}
 function setPin(p){try{if(p)localStorage.setItem(PK,p);else localStorage.removeItem(PK)}catch(e){}}
-function show(d){D=d;msg.hidden=true;$('app').hidden=false;$('nm').textContent=d.name;$('rf').hidden=false;$('rf').onclick=function(){$('rf').textContent='…';reload(function(){$('rf').textContent='تحديث'}).catch(function(){$('rf').textContent='تحديث'})};render()}
+function show(d){D=d;msg.hidden=true;if(FL.enabled)$('sb').textContent='الحسابات والعربيات';$('app').hidden=false;$('nm').textContent=d.name;$('rf').hidden=false;$('rf').onclick=function(){$('rf').textContent='…';reload(function(){$('rf').textContent='تحديث'}).catch(function(){$('rf').textContent='تحديث'})};render()}
 function askPin(note,locked){msg.hidden=false;msg.textContent='';
   var inp=el('input',{type:'tel',inputmode:'numeric',maxlength:'8',autocomplete:'off',placeholder:'الكود'});var keep=el('input',{type:'checkbox',id:'keep'});keep.checked=true;
   var f=el('form',{cls:'pin'},[el('h2',{text:'اكتب كود البرنامج'}),el('p',{cls:'mut',text:'الكود وصلك على الواتساب مع الرابط.'}),inp,el('label',{cls:'keep','for':'keep'},[keep,el('span',{text:'افتكرني على الجهاز ده'})]),el('button',{cls:'btn',type:'submit',text:'دخول'})]);
@@ -469,7 +559,7 @@ function load(pin,keep){msg.hidden=false;msg.textContent='جاري التحمي�
     if(r.status===401||r.status===429)return r.json().catch(function(){return{}}).then(function(j){setPin('');
       if(r.status===429||j.error==='locked')askPin('محاولات غلط كتير. استنى ربع ساعة وجرب تاني، أو اكتب «كود» على واتساب باشكاتب.',true);else if(j.error==='wrong')askPin('الكود مش صح. باقي '+j.left+' محاولات.');else askPin('')});
     if(!r.ok)throw new Error('http '+r.status);
-    return r.json().then(function(d){PIN=pin;if(pin&&keep)setPin(pin);show(d)})}).catch(function(){msg.textContent='الرابط ده مش شغال. اكتب «برنامج» على واتساب باشكاتب عشان يوصلك الرابط الصحيح.'})}
+    return r.json().then(function(d){PIN=pin;if(pin&&keep)setPin(pin);return fget().then(function(){show(d)})})}).catch(function(){msg.textContent='الرابط ده مش شغال. اكتب «برنامج» على واتساب باشكاتب عشان يوصلك الرابط الصحيح.'})}
 load(getPin(),true);
 })();
 </script>
