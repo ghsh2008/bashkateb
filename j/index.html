@@ -113,7 +113,7 @@ input[type=search]{-webkit-appearance:none}
 </style>
 </head>
 <body>
-<header><div class="bar"><img src="/assets/bashkateb-mark.svg" alt=""><div class="t"><b id="nm">باشكاتب</b><small id="sb">الجمعية</small></div><button class="rf np" id="rf" hidden>تحديث</button></div></header>
+<header><div class="bar"><img src="/assets/bashkateb-mark.svg" alt=""><div class="t"><b id="nm">باشكاتب</b><small id="sb">الجمعية</small></div><button class="rf np" id="lo" hidden>خروج</button><button class="rf np" id="rf" hidden>تحديث</button></div></header>
 <div id="msg">جاري التحميل…</div>
 <main id="app" hidden></main>
 <nav class="tabs np" id="nav" hidden></nav>
@@ -162,7 +162,9 @@ function items(){return (D.settings&&D.settings.items)||[]}
 function itemsTxt(o){o=o||{};var p=items().filter(function(i){return o[i.key]}).map(function(i){return i.name+' '+fmt(o[i.key])});return p.length?p.join('، '):'-'}
 // Quantity of an item for n ration persons: its table (by) when it has one, past the table's end its last row, else per_person x n.
 function qtyFor(i,n){if(!n)return 0;if(i.by){var ks=Object.keys(i.by).map(Number).sort(function(a,b){return a-b});if(!ks.length)return 0;var k=n;while(k>0&&!(String(k) in i.by))k--;if(k<1)return 0;return Number(i.by[String(k)])||0}return (Number(i.per_person)||0)*n}
-function remItems(m){var o={};items().forEach(function(i){var ib=m.items&&m.items[i.key];var q=ib?Math.max(0,r2(ib.remaining)):qtyFor(i,Number(m.ration_persons)||0);if(q>0)o[i.key]=q});return o}
+function preStart(){return !!(D&&D.start_month&&D.month+'-01'<String(D.start_month).slice(0,10))}
+function remOf(m,i){var ib=m.items&&m.items[i.key],due=qtyFor(i,Number(m.ration_persons)||0);if(!ib)return due;return preStart()?r2(due-ib.taken):r2(ib.remaining)}
+function remItems(m){var o={};items().forEach(function(i){var q=Math.max(0,remOf(m,i));if(q>0)o[i.key]=q});return o}
 function hasRem(m){return Object.keys(remItems(m)).length>0}
 function ratTag(m){return !m.ration_on?'لسه تموين':hasRem(m)?'باقي له تموين':'✓ تموين'}
 function bakeries(){return (D.settings&&D.settings.bakeries)||[]}
@@ -272,8 +274,8 @@ function rationSheet(id){
   var gBox=el('div',{hidden:true}),gChk=el('input',{type:'checkbox',style:'width:auto'});gChk.checked=true;var gList=el('div',{cls:'card list',style:'margin-top:6px'});
   gBox.appendChild(el('label',{style:'display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:700'},[gChk,el('span',{id:'gtx'})]));gBox.appendChild(gList);
   var sel={};function itemsFor(m){return remItems(m)}
-  function fill(){if(!st.c)return;var n=Number(st.c.ration_persons)||0;items().forEach(function(i){if(!ins[i.key])return;var ib=st.c.items&&st.c.items[i.key];var q=ib?Math.max(0,r2(ib.remaining)):qtyFor(i,n);ins[i.key].value=q>0?String(q):'';if(hints[i.key])hints[i.key].textContent=ib?'رصيده: '+qTxt(ib.remaining):''});
-    var tk={},ad={};items().forEach(function(i){var ib=st.c.items&&st.c.items[i.key];if(!ib)return;if(ib.taken>0.004)tk[i.key]=r2(ib.taken);if(ib.carried<-0.004)ad[i.key]=r2(-ib.carried)});
+  function fill(){if(!st.c)return;var n=Number(st.c.ration_persons)||0;items().forEach(function(i){if(!ins[i.key])return;var ib=st.c.items&&st.c.items[i.key];var q=Math.max(0,remOf(st.c,i));ins[i.key].value=q>0?String(q):'';if(hints[i.key])hints[i.key].textContent=ib?'رصيده: '+qTxt(remOf(st.c,i)):''});
+    var tk={},ad={};items().forEach(function(i){var ib=st.c.items&&st.c.items[i.key];if(!ib)return;if(ib.taken>0.004)tk[i.key]=r2(ib.taken);if(!preStart()&&ib.carried<-0.004)ad[i.key]=r2(-ib.carried)});
     advBox.innerHTML='';if(Object.keys(ad).length)advBox.appendChild(el('div',{cls:'pl',style:'background:#FDECEA'},[el('span',{text:'🧾 سلف من الشهر اللي فات'}),el('b',{text:itemsTxt(ad)})]));
     if(Object.keys(tk).length)advBox.appendChild(el('div',{cls:'pl',style:'background:#FFF6E0'},[el('span',{text:'🧾 استلف / خد قبل كده الشهر ده'}),el('b',{text:itemsTxt(tk)})]));
     advBox.appendChild(el('div',{cls:'pl big'},[el('span',{text:'الباقي له'}),el('b',{text:hasRem(st.c)?itemsTxt(remItems(st.c)):'✓ خلّص تموينه'})]));
@@ -281,7 +283,7 @@ function rationSheet(id){
   function showG(){var on=!gBox.hidden&&gChk.checked;grid.style.display=on?'none':'';advBox.style.display=on?'none':'';gList.style.display=gChk.checked?'':'none'}
   gChk.onchange=showG;
   var hints={};var advBox=el('div',{style:'margin:6px 0'});var grid=el('div',{cls:'row2'});items().forEach(function(i){ins[i.key]=el('input',{type:'tel',inputmode:'decimal',placeholder:'0'});hints[i.key]=el('small',{cls:'mut'});var L=lab(i.name+(i.unit?' ('+i.unit+')':''),ins[i.key]);L.appendChild(hints[i.key]);grid.appendChild(L)});
-  f.appendChild(gBox);f.appendChild(advBox);f.appendChild(grid);f.appendChild(el('div',{cls:'mut',style:'margin:4px 0 8px',text:'الخانات مكتوب فيها الباقي له، دوس «سجّل» على طول. ولو هياخد سلف أو جزء بس، عدّل الرقم للي هياخده.'}));f.appendChild(el('div',{cls:'row2'},[lab('اللي استلم',rc),lab('التاريخ',dt)]));var er=el('div');f.appendChild(er);var sb=el('button',{cls:'btn',type:'submit',text:'سجّل'});f.appendChild(sb);fill();
+  if(preStart())f.appendChild(el('div',{cls:'err',style:'margin:6px 0',text:'⚠️ حساب التموين بيبدأ من '+monName(String(D.start_month).slice(0,7))+'. أي صرف يتسجل قبل كده هيتحسب سلف على الشهر ده، فامسح حركات التجربة قبل ما تبدأ.'}));f.appendChild(gBox);f.appendChild(advBox);f.appendChild(grid);f.appendChild(el('div',{cls:'mut',style:'margin:4px 0 8px',text:'الخانات مكتوب فيها الباقي له، دوس «سجّل» على طول. ولو هياخد سلف أو جزء بس، عدّل الرقم للي هياخده.'}));f.appendChild(el('div',{cls:'row2'},[lab('اللي استلم',rc),lab('التاريخ',dt)]));var er=el('div');f.appendChild(er);var sb=el('button',{cls:'btn',type:'submit',text:'سجّل'});f.appendChild(sb);fill();
   f.onsubmit=function(e){e.preventDefault();er.innerHTML='';var c=st.c;if(!c){er.appendChild(el('div',{cls:'err',text:'اختار البطاقة من القايمة'}));return}
     if(!gBox.hidden&&gChk.checked){var g=groupOf(c).filter(function(m){return sel[m.id]&&sel[m.id].checked&&Object.keys(itemsFor(m)).length});if(!g.length){er.appendChild(el('div',{cls:'err',text:'علّم على البطاقات اللي استلمت النهارده'}));return}
       var goG=function(){sb.disabled=true;var p=Promise.resolve(null);g.forEach(function(m){p=p.then(function(){return call('ration',{card_id:m.id,items:itemsFor(m),receiver:rc.value,date:dt.value,client_uid:uid()})})});
@@ -431,7 +433,7 @@ function people(app){
 // ---- start
 var msg=$('msg');
 if(!/^[a-f0-9]{24,64}$/.test(tok)){msg.textContent='الرابط ناقص. افتح الرابط اللي وصلك على الواتساب.';return}
-function show(){msg.hidden=true;$('app').hidden=false;$('nm').textContent=D.name;$('rf').hidden=false;$('rf').onclick=function(){reload(MONTH).then(function(){toast('اتحدّث ✓')}).catch(function(){ONLINE=false;render()})};render()}
+function show(){msg.hidden=true;$('app').hidden=false;$('nm').textContent=D.name;$('lo').hidden=false;$('lo').textContent='👤 '+String(D.me&&D.me.name||'').split(' ')[0]+' · خروج';$('lo').onclick=function(){ask('إنت داخل باسم «'+(D.me&&D.me.name||'')+'».\nتخرج عشان حد تاني يدخل بكوده؟\n\nأي حركة بتتسجل باسم اللي داخل.','خروج','لا',function(){setPin(null);PIN='';$('lo').hidden=true;$('rf').hidden=true;askPin()})};$('rf').hidden=false;$('rf').onclick=function(){reload(MONTH).then(function(){toast('اتحدّث ✓')}).catch(function(){ONLINE=false;render()})};render()}
 function askPin(note,locked){msg.hidden=false;msg.innerHTML='';$('app').hidden=true;$('nav').hidden=true;
   var inp=el('input',{type:'tel',inputmode:'numeric',maxlength:'8',autocomplete:'off',placeholder:'الكود'});var keep=el('input',{type:'checkbox',id:'keep'});keep.checked=true;
   var f=el('form',{cls:'pin'},[el('h2',{text:'اكتب كودك'}),el('p',{cls:'mut',text:'كل واحد ليه كود باسمه، وصله على الواتساب.'}),inp,el('label',{cls:'keep','for':'keep'},[keep,el('span',{text:'افتكرني على الجهاز ده'})]),el('button',{cls:'btn',type:'submit',text:'دخول'})]);

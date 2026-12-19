@@ -113,7 +113,7 @@ input[type=search]{-webkit-appearance:none}
 </style>
 </head>
 <body>
-<header><div class="bar"><img src="/assets/bashkateb-mark.svg" alt=""><div class="t"><b id="nm">باشكاتب</b><small id="sb">بطاقات التموين</small></div><button class="rf np" id="rf" hidden>تحديث</button></div></header>
+<header><div class="bar"><img src="/assets/bashkateb-mark.svg" alt=""><div class="t"><b id="nm">باشكاتب</b><small id="sb">بطاقات التموين</small></div><button class="rf np" id="lo" hidden>خروج</button><button class="rf np" id="rf" hidden>تحديث</button></div></header>
 <div id="msg">جاري التحميل…</div>
 <main id="app" hidden></main>
 <nav class="tabs np" id="nav" hidden></nav>
@@ -475,7 +475,7 @@ try{caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('bk-brea
 window.addEventListener('online',function(){reload(MONTH).catch(function(){})});
 window.addEventListener('offline',function(){if(D){ONLINE=false;render()}});
 setInterval(function(){if(D&&(queue().length||!ONLINE))reload(MONTH).catch(function(){})},60000);
-function show(){msg.hidden=true;$('app').hidden=false;$('nm').textContent=D.name;$('rf').hidden=false;$('rf').onclick=function(){$('rf').textContent='…';reload(MONTH).then(function(){$('rf').textContent='تحديث';toast('اتحدّث ✓')}).catch(function(){$('rf').textContent='تحديث';ONLINE=false;render()})};render()}
+function show(){msg.hidden=true;$('app').hidden=false;$('nm').textContent=D.name;$('lo').hidden=false;$('lo').textContent='👤 '+String(D.me&&D.me.name||'').split(' ')[0]+' · خروج';$('lo').onclick=function(){if(queue().length){tell('في حركات لسه ما اتبعتتش ('+queue().length+'). استنى لما النت يرجع وتتبعت، وبعدين اخرج.');return}ask('إنت داخل باسم «'+(D.me&&D.me.name||'')+'».\nتخرج عشان حد تاني يدخل بكوده؟\n\nأي حركة بتتسجل باسم اللي داخل.','خروج','لا',function(){setPin(null);PIN='';$('lo').hidden=true;$('rf').hidden=true;askPin()})};$('rf').hidden=false;$('rf').onclick=function(){$('rf').textContent='…';reload(MONTH).then(function(){$('rf').textContent='تحديث';toast('اتحدّث ✓')}).catch(function(){$('rf').textContent='تحديث';ONLINE=false;render()})};render()}
 function askPin(note,locked){msg.hidden=false;msg.textContent='';$('app').hidden=true;$('nav').hidden=true;
   var inp=el('input',{type:'tel',inputmode:'numeric',maxlength:'8',autocomplete:'off',placeholder:'الكود'});var keep=el('input',{type:'checkbox',id:'keep'});keep.checked=true;
   var f=el('form',{cls:'pin'},[el('h2',{text:'اكتب كود البرنامج'}),el('p',{cls:'mut',text:'الكود وصلك على الواتساب مع الرابط.'}),inp,el('label',{cls:'keep','for':'keep'},[keep,el('span',{text:'افتكرني على الجهاز ده'})]),el('button',{cls:'btn',type:'submit',text:'دخول'})]);
