@@ -132,8 +132,13 @@ function viewTx(){
   var rows=filtered().map(function(e){return [dmy(e.entry_date),{node:el('span',{cls:'tag'+(e.kind==='income'?' inc':e.kind==='person'||e.kind==='transfer'?' per':''),text:kindAr(e)})},what(e),e.project,wName(e.wallet_id),{t:fmt(e.amount)},cur(e.currency),e.file_url&&/^https:\/\//.test(e.file_url)?{node:el('a',{href:e.file_url,target:'_blank',rel:'noopener',text:'عرض'})}:'']});
   return box('الحركات ('+rows.length+')',table([{t:'التاريخ'},{t:'النوع'},{t:'البيان'},{t:'المشروع'},{t:'المحفظة'},{t:'المبلغ',n:1},{t:'العملة'},{t:'المستند'}],rows),f);
 }
+function perTree(){var gm=D.person_groups||{},m=balances(),names=(D.persons||[]).slice();Object.keys(m).forEach(function(p){if(names.indexOf(p)<0)names.push(p)});if(!Object.keys(gm).length||!names.length)return null;
+  var order=[],g={};names.forEach(function(p){var k=gm[p]||'بدون مجموعة';if(!g[k]){g[k]=[];order.push(k)}g[k].push(p)});
+  var v=el('div');v.appendChild(el('div',{cls:'note',text:'شجرة الحسابات الجارية: '+names.length+' حساب في '+order.length+' مجموعة.'}));
+  order.forEach(function(k){v.appendChild(box(k+' ('+g[k].length+')',table([{t:'الحساب'},{t:'الرصيد'}],g[k].map(function(p){var b=m[p]||{},parts=Object.keys(b).filter(function(c){return Math.abs(b[c])>=0.005}).sort().map(function(c){return fmt(Math.abs(b[c]))+' '+cur(c)+(b[c]>0?' عليه':' له')});return [p,Object.keys(b).length?(parts.length?parts.join(' + '):'متسوّي'):'لسه مفيش حركات']}))))});
+  return v}
 function viewPer(){
-  var v=el('div');v.appendChild(box('أرصدة الأشخاص',table([{t:'الشخص'},{t:'العملة'},{t:'الرصيد',n:1},{t:'الوضع'}],balRows())));
+  var v=el('div'),tr=perTree();if(tr)v.appendChild(tr);if(Object.keys(balances()).length||!tr)v.appendChild(box('أرصدة الأشخاص',table([{t:'الشخص'},{t:'العملة'},{t:'الرصيد',n:1},{t:'الوضع'}],balRows())));
   var names=[];D.entries.forEach(function(e){if(e.kind==='person'&&names.indexOf(e.person)<0)names.push(e.person)});names.sort();
   names.forEach(function(p){var run={},rows=D.entries.filter(function(e){return e.kind==='person'&&e.person===p}).slice().reverse().map(function(e){var s=(e.direction==='gave'?1:-1)*Number(e.amount);run[e.currency]=(run[e.currency]||0)+s;var r=run[e.currency];return [dmy(e.entry_date),e.direction==='gave'?'اديته':'استلمت منه',fmt(e.amount),cur(e.currency),{t:fmt(Math.abs(r))+(Math.abs(r)<0.005?'':r>0?' عليه':' له'),cls:Math.abs(r)<0.005?'':r>0?'pos':'neg'},e.note||'']}).reverse();
     v.appendChild(box('كشف حساب '+p,table([{t:'التاريخ'},{t:'الحركة'},{t:'المبلغ',n:1},{t:'العملة'},{t:'الرصيد بعدها',n:1},{t:'ملاحظة'}],rows)))});
