@@ -163,7 +163,7 @@ function itemsTxt(o){o=o||{};var p=items().filter(function(i){return o[i.key]}).
 // Quantity of an item for n ration persons: its table (by) when it has one, past the table's end its last row, else per_person x n.
 function qtyFor(i,n){if(!n)return 0;if(i.by){var ks=Object.keys(i.by).map(Number).sort(function(a,b){return a-b});if(!ks.length)return 0;var k=n;while(k>0&&!(String(k) in i.by))k--;if(k<1)return 0;return Number(i.by[String(k)])||0}return (Number(i.per_person)||0)*n}
 function preStart(){return !!(D&&D.start_month&&D.month+'-01'<String(D.start_month).slice(0,10))}
-function remOf(m,i){var ib=m.items&&m.items[i.key],due=qtyFor(i,Number(m.ration_persons)||0);if(!ib)return due;return preStart()?r2(due-ib.taken):r2(ib.remaining)}
+function remOf(m,i){var ib=m.items&&m.items[i.key],due=qtyFor(i,Number(m.ration_persons)||0);if(!ib)return due;return preStart()?r2(due+ib.carried-ib.taken):r2(ib.remaining)}
 function remItems(m){var o={};items().forEach(function(i){var q=Math.max(0,remOf(m,i));if(q>0)o[i.key]=q});return o}
 function hasRem(m){return Object.keys(remItems(m)).length>0}
 function ratTag(m){return !m.ration_on?'لسه تموين':hasRem(m)?'باقي له تموين':'✓ تموين'}
@@ -275,8 +275,8 @@ function rationSheet(id){
   gBox.appendChild(el('label',{style:'display:flex;gap:8px;align-items:center;margin:8px 0;font-weight:700'},[gChk,el('span',{id:'gtx'})]));gBox.appendChild(gList);
   var sel={};function itemsFor(m){return remItems(m)}
   function fill(){if(!st.c)return;var n=Number(st.c.ration_persons)||0;items().forEach(function(i){if(!ins[i.key])return;var ib=st.c.items&&st.c.items[i.key];var q=Math.max(0,remOf(st.c,i));ins[i.key].value=q>0?String(q):'';if(hints[i.key])hints[i.key].textContent=ib?'رصيده: '+qTxt(remOf(st.c,i)):''});
-    var tk={},ad={};items().forEach(function(i){var ib=st.c.items&&st.c.items[i.key];if(!ib)return;if(ib.taken>0.004)tk[i.key]=r2(ib.taken);if(!preStart()&&ib.carried<-0.004)ad[i.key]=r2(-ib.carried)});
-    advBox.innerHTML='';if(Object.keys(ad).length)advBox.appendChild(el('div',{cls:'pl',style:'background:#FDECEA'},[el('span',{text:'🧾 سلف من الشهر اللي فات'}),el('b',{text:itemsTxt(ad)})]));
+    var tk={},ad={};items().forEach(function(i){var ib=st.c.items&&st.c.items[i.key];if(!ib)return;if(ib.taken>0.004)tk[i.key]=r2(ib.taken);if(ib.carried<-0.004)ad[i.key]=r2(-ib.carried)});
+    advBox.innerHTML='';if(Object.keys(ad).length)advBox.appendChild(el('div',{cls:'pl',style:'background:#FDECEA'},[el('span',{text:'🧾 سلف عليه من قبل كده'}),el('b',{text:itemsTxt(ad)})]));
     if(Object.keys(tk).length)advBox.appendChild(el('div',{cls:'pl',style:'background:#FFF6E0'},[el('span',{text:'🧾 استلف / خد قبل كده الشهر ده'}),el('b',{text:itemsTxt(tk)})]));
     advBox.appendChild(el('div',{cls:'pl big'},[el('span',{text:'الباقي له'}),el('b',{text:hasRem(st.c)?itemsTxt(remItems(st.c)):'✓ خلّص تموينه'})]));
     var g=groupOf(st.c);gBox.hidden=g.length<2;gList.innerHTML='';if(g.length>1){gBox.querySelector('#gtx').textContent='اصرف للعيلة مرة واحدة ('+g.length+' بطاقات) — شيل العلامة من اللي ما جاش';sel={};g.forEach(function(m){var cb=el('input',{type:'checkbox',style:'width:auto;margin-left:8px'});cb.checked=hasRem(m);sel[m.id]=cb;gList.appendChild(el('label',{cls:'it',style:'cursor:pointer'},[el('span',{},[cb,m.serial+' '+m.name+' ('+(m.ration_persons||0)+' أفراد)']),el('small',{cls:'mut',text:hasRem(m)?(m.ration_on?'باقي له: ':'')+itemsTxt(itemsFor(m)):'✓ خلّص تموينه'})]))})}showG()}
