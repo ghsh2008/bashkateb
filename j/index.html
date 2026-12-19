@@ -418,6 +418,8 @@ function showPin(d){if(!d.new_pin)return;var t='كود '+d.pin_for+' في برن
   var b=el('div',{},[el('p',{style:'font-size:15px;margin:0 0 10px',text:'الكود الجديد بتاع '+d.pin_for+':'}),el('div',{style:'font-size:30px;font-weight:700;letter-spacing:4px;text-align:center;margin:6px 0 12px',text:d.new_pin}),el('p',{cls:'mut',text:'ابعتهوله دلوقتي. مش هيظهر تاني. أول موبايل يفتح بيه البرنامج هيتسجل باسمه، وأي موبايل تاني هيستنى موافقتك.'}),el('button',{cls:'btn',type:'button',text:'💬 ابعته واتساب',onclick:function(){sendWa(t)}})]);sheet('كود '+d.pin_for,b);
   if(d.pin_user===D.me.id){PIN=d.new_pin;if(getPin())setPin(d.new_pin)}}
 function people(app){
+  var vs=D.voids||[];if(vs.length){app.appendChild(el('h1',{text:'🔔 حركات مسحها الموظفين – '+monName(D.month)}));var vb=el('div',{cls:'card list'});app.appendChild(vb);
+    vs.forEach(function(m){var c=card(m.card_id);vb.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:(c?c.serial+' '+c.name+' · ':'')+moveTxt(m)}),el('small',{cls:'neg',text:'مسحها '+(D.who[m.voided_by]||'-')+' · '+dm(String(m.voided_at).slice(0,10))+' '+hm(m.voided_at)+(m.user_id!==m.voided_by?' · كان مسجّلها '+(D.who[m.user_id]||'-'):'')})])]))})}
   app.appendChild(el('h1',{text:'👥 الموظفين والأجهزة'}));
   var box=el('div',{cls:'card list'});app.appendChild(box);
   D.users.forEach(function(u){
