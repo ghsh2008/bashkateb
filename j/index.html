@@ -235,10 +235,13 @@ function photoBox(box,x){
   if(x.photo){var st=el('div',{cls:'mut',text:'⏳ بنجيب صورة البطاقة…'});box.appendChild(st);
     call('photo_get',{card_id:x.id}).then(function(j){if(!j.url){st.remove();return}var im=el('img',{alt:'صورة البطاقة',style:'width:100%;max-height:240px;object-fit:contain;border-radius:12px;background:#F1F4F8;display:block;cursor:zoom-in'});im.onload=function(){st.textContent='دوس على الصورة تكبّرها'};im.onerror=function(){st.textContent='الصورة ما اتحملتش'};im.onclick=function(){zoomPhoto(j.url)};im.src=j.url;box.insertBefore(im,st)}).catch(function(e){st.textContent=e.server?e.message:'مفيش نت، الصورة ما اتحملتش'})}
   if(!isBoss())return;
-  var inp=el('input',{type:'file',accept:'image/*',style:'display:none'}),bt=el('button',{cls:'btn o s',type:'button',style:'margin-top:6px',text:x.photo?'📷 غيّر صورة البطاقة':'📷 ضيف صورة البطاقة',onclick:function(){inp.click()}});
-  inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;bt.disabled=true;bt.textContent='⏳ بنرفع الصورة…';
-    shrinkPhoto(f,1200,0.62).then(function(b){return b.length>650000?shrinkPhoto(f,900,0.5):b}).then(function(b){return call('photo_put',{card_id:x.id,jpeg:b})}).then(function(){x.photo=true;photoBox(box,x);toast('صورة البطاقة اتحفظت ✓')}).catch(function(e){bt.disabled=false;bt.textContent=x.photo?'📷 غيّر صورة البطاقة':'📷 ضيف صورة البطاقة';tell(e.server?e.message:e.message==='img'?'الملف ده مش صورة':'مفيش نت، الصورة ما اترفعتش')})};
-  box.appendChild(inp);box.appendChild(bt);
+  var lbC=x.photo?'📷 صوّر تاني':'📷 صوّر البطاقة',lbG='🖼️ من الصور';
+  var cam=el('input',{type:'file',accept:'image/*',capture:'environment',style:'display:none'}),gal=el('input',{type:'file',accept:'image/*',style:'display:none'});
+  var bt=el('button',{cls:'btn s',type:'button',style:'margin-top:6px',text:lbC,onclick:function(){cam.click()}}),bg=el('button',{cls:'btn o s',type:'button',style:'margin:6px 8px 0 0',text:lbG,onclick:function(){gal.click()}});
+  function up(inp){var f=inp.files&&inp.files[0];if(!f)return;bt.disabled=bg.disabled=true;bt.textContent='⏳ بنرفع الصورة…';
+    shrinkPhoto(f,1200,0.62).then(function(b){return b.length>650000?shrinkPhoto(f,900,0.5):b}).then(function(b){return call('photo_put',{card_id:x.id,jpeg:b})}).then(function(){x.photo=true;photoBox(box,x);toast('صورة البطاقة اتحفظت ✓')}).catch(function(e){inp.value='';bt.disabled=bg.disabled=false;bt.textContent=lbC;tell(e.server?e.message:e.message==='img'?'الملف ده مش صورة':'مفيش نت، الصورة ما اترفعتش')})}
+  cam.onchange=function(){up(cam)};gal.onchange=function(){up(gal)};
+  box.appendChild(cam);box.appendChild(gal);box.appendChild(bt);box.appendChild(bg);
   if(x.photo)box.appendChild(el('button',{cls:'btn o s',type:'button',style:'margin:6px 8px 0 0;color:#C0392B',text:'امسح الصورة',onclick:function(){ask('تمسح صورة بطاقة '+x.name+'؟','أيوه، امسحها','لا',function(){call('photo_del',{card_id:x.id}).then(function(){x.photo=false;photoBox(box,x);toast('الصورة اتمسحت ✓')}).catch(function(e){tell(e.server?e.message:'مفيش نت')})})}}));
 }
 function detail(id){
