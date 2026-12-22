@@ -150,7 +150,7 @@ function isOwner(){return D&&D.me&&D.me.role==='owner'}
 function isBoss(){return D&&D.me&&(D.me.role==='owner'||D.me.role==='manager')}
 function current(){return D.month===localToday().slice(0,7)}
 function getPin(){return ls('')||''}function setPin(p){ls('',p||null)}
-var ERR={'bad card':'البطاقة مش موجودة','bad qty':'الكمية مش صحيحة','bad amount':'المبلغ مش صحيح','serial used':'رقم المسلسل ده مستخدم في بطاقة تانية','not allowed':'دي لصاحب الجمعية والمشرفين بس','photo size':'الصورة مش مظبوطة، صوّرها تاني','photo':'الصورة ما اتحفظتش، جرّب تاني','void staff':'تقدر تمسح الحركات اللي إنت سجلتها بس، وخلال 10 دقايق من تسجيلها. غير كده كلّم صاحب الجمعية.','bad name':'اكتب الاسم','self':'مش هينفع توقف نفسك','this device':'ده الموبايل اللي إنت فاتح منه دلوقتي، مش هينفع تمنعه'};
+var ERR={'bad card':'البطاقة مش موجودة','bad qty':'الكمية مش صحيحة','bad amount':'المبلغ مش صحيح','serial used':'رقم المسلسل ده مستخدم في بطاقة تانية','not allowed':'دي لصاحب الجمعية والمشرفين بس','bad code':'الرقم السري أرقام بس (لحد 8 أرقام)','photo size':'الصورة مش مظبوطة، صوّرها تاني','photo':'الصورة ما اتحفظتش، جرّب تاني','void staff':'تقدر تمسح الحركات اللي إنت سجلتها بس، وخلال 10 دقايق من تسجيلها. غير كده كلّم صاحب الجمعية.','bad name':'اكتب الاسم','self':'مش هينفع توقف نفسك','this device':'ده الموبايل اللي إنت فاتح منه دلوقتي، مش هينفع تمنعه'};
 function call(op,data){return fetch(API,{method:'POST',headers:HD(),body:JSON.stringify({t:tok,op:op,data:data,m:MONTH||undefined})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(ERR[j.error]||j.error||('خطأ '+r.status));e.server=true;e.status=r.status;throw e}ONLINE=true;return j})},function(e){ONLINE=false;throw e})}
 function reload(m){return fetch(API+'?t='+tok+(m?'&m='+m:''),{cache:'no-store',headers:HD()}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){MONTH=m||'';D=d;ONLINE=true;render();return d})}
 function toast(t){var x=el('div',{cls:'ok',style:'position:fixed;bottom:84px;left:14px;right:14px;z-index:90;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.15)',text:t});document.body.appendChild(x);setTimeout(function(){x.remove()},2600)}
@@ -244,11 +244,26 @@ function photoBox(box,x){
   box.appendChild(cam);box.appendChild(gal);box.appendChild(bt);box.appendChild(bg);
   if(x.photo)box.appendChild(el('button',{cls:'btn o s',type:'button',style:'margin:6px 8px 0 0;color:#C0392B',text:'امسح الصورة',onclick:function(){ask('تمسح صورة بطاقة '+x.name+'؟','أيوه، امسحها','لا',function(){call('photo_del',{card_id:x.id}).then(function(){x.photo=false;photoBox(box,x);toast('الصورة اتمسحت ✓')}).catch(function(e){tell(e.server?e.message:'مفيش نت')})})}}));
 }
+// The card's secret number: asked for one card at a time, only when the owner or a supervisor presses the button, and
+// kept on screen only while that card is open.
+function codeBox(box,x){
+  box.innerHTML='';
+  var bt=el('button',{cls:'btn o s',type:'button',text:'🔑 الرقم السري للبطاقة',onclick:function(){bt.disabled=true;bt.textContent='⏳';
+    call('code_get',{card_id:x.id}).then(function(j){show(j.code||'')}).catch(function(e){bt.disabled=false;bt.textContent='🔑 الرقم السري للبطاقة';tell(e.server?e.message:'مفيش نت')})}});
+  box.appendChild(bt);
+  function show(code){box.innerHTML='';
+    var inp=el('input',{type:'tel',inputmode:'numeric',maxlength:'8',value:code,placeholder:'لسه ما اتكتبش',style:'font-size:22px;font-weight:800;letter-spacing:4px;text-align:center;direction:ltr'});
+    var sv=el('button',{cls:'btn s',type:'button',text:'حفظ',onclick:function(){var v=digits(inp.value);sv.disabled=true;call('code_set',{card_id:x.id,code:v}).then(function(){sv.disabled=false;toast(v?'الرقم السري اتحفظ ✓':'الرقم السري اتمسح ✓')}).catch(function(e){sv.disabled=false;tell(e.server?e.message:'مفيش نت، ما اتحفظش')})}});
+    var hd=el('button',{cls:'btn o s',type:'button',text:'اخفيه',onclick:function(){codeBox(box,x)}});
+    box.appendChild(lab('🔑 الرقم السري للبطاقة',inp));box.appendChild(el('div',{cls:'row2'},[sv,hd]));
+    box.appendChild(el('div',{cls:'mut',style:'margin-top:4px',text:'بيشوفه صاحب الجمعية والمشرفين بس.'}))}
+}
 function detail(id){
   var x=card(id);if(!x)return;var b=el('div');
   b.appendChild(el('div',{cls:'mut',text:'تموين '+(x.ration_persons==null?'?':x.ration_persons)+' أفراد · خبز '+(x.bread_persons==null?'?':x.bread_persons)+' أفراد · حق الدقيق '+fmt(x.entitlement)+' ك في الشهر'}));
   if(x.note)b.appendChild(el('div',{cls:'mut',text:'ملاحظة: '+x.note}));
   var phb=el('div',{style:'margin:8px 0'});b.appendChild(phb);photoBox(phb,x);
+  if(isBoss()){var cdb=el('div',{style:'margin:8px 0'});b.appendChild(cdb);codeBox(cdb,x)}
   if(x.phone)b.appendChild(el('a',{href:'tel:'+x.phone,cls:'tag',style:'margin-top:6px;text-decoration:none',text:'📞 '+x.phone}));
   b.appendChild(el('div',{cls:'pl big',style:'margin-top:10px;background:'+(x.money>0.004?'#C0392B':x.money<-0.004?'#0E8A5F':'#0A2D6B')},[el('span',{text:'💵 حسابه بالفلوس'}),el('b',{text:moneyTxt(x.money)})]));
   if(current())b.appendChild(el('div',{cls:'row2',style:'margin-top:8px'},[el('button',{cls:'btn o',type:'button',text:'➕ عليه فلوس',onclick:function(){s.remove();moneySheet(id,'charge')}}),el('button',{cls:'btn o',type:'button',text:'➖ دفع فلوس',onclick:function(){s.remove();moneySheet(id,'pay_in')}})]));
