@@ -520,22 +520,33 @@ function statement(pid){
   var p=party(pid),rows=[];
   D.docs.forEach(function(d){if(d.party_id!==pid)return;var sgn=d.doc_type==='sale'||d.doc_type==='purchase'||d.doc_type==='party_opening'?1:d.doc_type==='sale_return'||d.doc_type==='purchase_return'?-1:0;if(!sgn)return;
     var desc=d.doc_type==='party_opening'?'رصيد سابق':T[d.doc_type]+' ('+loc(d.location_id).name+'): '+d.lines.map(function(l){return fmt(l.bill_qty!=null?l.bill_qty:Math.abs(l.qty))+' '+item(l.item_id).unit+' '+item(l.item_id).name+(l.unit_price!=null?' × '+fmt(l.unit_price):'')}).join('، ');
-    rows.push({date:d.doc_date,ts:d.created_at||'',id:'d'+d.id,desc:desc,v:sgn*d.total,who:'',note:d.note||''})});
+    rows.push({date:d.doc_date,ts:d.created_at||'',id:'d'+d.id,desc:desc,v:sgn*d.total,who:'',note:d.note||'',title:d.doc_type==='party_opening'?'رصيد سابق':T[d.doc_type]+(d.location_id?' ('+loc(d.location_id).name+')':'')+(d.ref?' • رقم '+d.ref:''),total:Number(d.total),lines:d.doc_type==='party_opening'?[]:d.lines.map(function(l){var q=l.bill_qty!=null?Number(l.bill_qty):Math.abs(Number(l.qty));return{name:item(l.item_id).name,qty:q,unit:item(l.item_id).unit,price:l.unit_price,amt:l.amount!=null?Number(l.amount):(l.unit_price!=null?q*Number(l.unit_price):null)}})})});
   D.payments.forEach(function(x){if(x.party_id!==pid)return;var s=(p.kind==='customer'&&x.direction==='in')||(p.kind==='supplier'&&x.direction==='out')?-1:1;
-    rows.push({date:x.pay_date,ts:x.created_at,id:'p'+x.id,desc:x.direction==='in'?'نقدية مستلمة':'نقدية مدفوعة',v:s*Number(x.amount),who:x.received_by||'',note:x.note||''})});
+    rows.push({date:x.pay_date,ts:x.created_at,id:'p'+x.id,desc:x.direction==='in'?'نقدية مستلمة':'نقدية مدفوعة',v:s*Number(x.amount),who:x.received_by||'',note:x.note||'',title:x.direction==='in'?'نقدية مستلمة':'نقدية مدفوعة',total:Number(x.amount),lines:[]})});
   rows.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.ts<b.ts?-1:a.ts>b.ts?1:0)});
-  var run=0;rows.forEach(function(r){run+=r.v;r.bal=run});return {p:p,rows:rows}}
+  var run=0;rows.forEach(function(r){r.prev=run;run+=r.v;r.bal=run});return {p:p,rows:rows}}
 function vStmt(m){
   var s=statement(SUB.id),p=s.p;
   m.appendChild(el('div',{cls:'np',style:'margin-bottom:8px'},[el('button',{cls:'btn o s',text:'← رجوع',onclick:function(){go('acc',{kind:p.kind})}})]));
   m.appendChild(el('h1',{text:'كشف حساب '+p.name}));
   m.appendChild(el('p',{cls:'mut',text:(p.kind==='customer'?'عميل':'مورد')+' • الرصيد: '+balTxt(p,bal(p.id))+' • لغاية '+dmy(D.today)}));
-  var c=el('div',{cls:'card'});var tb=el('table');
   var a=p.kind==='customer'?'عليه':'ليه',b=p.kind==='customer'?'دفع / رجّع':'دفعنا / رجّعنا';
-  tb.appendChild(el('tr',{},[el('th',{text:'التاريخ'}),el('th',{text:'البيان'}),el('th',{cls:'n',text:a}),el('th',{cls:'n',text:b}),el('th',{cls:'n',text:'الرصيد'})]));
-  s.rows.forEach(function(r){tb.appendChild(el('tr',{},[el('td',{cls:'n',text:dmy(r.date)}),el('td',{},[el('div',{text:r.desc}),r.who||r.note?el('small',{cls:'mut',text:[r.who?'استلم: '+r.who:'',r.note].filter(Boolean).join(' • ')}):null]),el('td',{cls:'n',text:r.v>0?fmt(r.v):''}),el('td',{cls:'n',text:r.v<0?fmt(-r.v):''}),el('td',{cls:'n',html:'<b>'+fmt(r.bal)+'</b>'})]))});
-  if(!s.rows.length)tb.appendChild(el('tr',{},[el('td',{colspan:'5',cls:'mut',text:'مفيش حركات على الحساب ده.'})]));
-  c.appendChild(el('div',{cls:'scroll'},[tb]));m.appendChild(c);
+  // كل حركة بلوك لوحدها تحت التانية (طلب عميل 23/12/2026): كل صنف في سطر، وبعده إجمالي الفاتورة والسابق والرصيد بعدها
+  var kv=function(k,v,bold){return el('div',{style:'display:flex;justify-content:space-between;gap:16px;padding:3px 0'+(bold?';font-weight:700':'')},[el('span',{cls:bold?'':'mut',text:k}),el('span',{cls:'n',text:v})])};
+  var bt=function(x){return Math.abs(x)<0.005?'صفر':fmt(Math.abs(x))+' '+(x>0?a:(p.kind==='customer'?'ليه':'لينا'))};
+  if(!s.rows.length)m.appendChild(el('div',{cls:'card'},[el('div',{cls:'mut',text:'مفيش حركات على الحساب ده.'})]));
+  s.rows.forEach(function(r){
+    var c=el('div',{cls:'card',style:'margin-bottom:10px;break-inside:avoid'});
+    c.appendChild(el('div',{style:'display:flex;justify-content:space-between;gap:12px;font-weight:700;border-bottom:1px solid rgba(128,128,128,.25);padding-bottom:6px;margin-bottom:6px'},[el('span',{text:r.title}),el('span',{cls:'n',text:dmy(r.date)})]));
+    if(r.lines.length){var tb=el('table',{style:'width:100%'});
+      tb.appendChild(el('tr',{},[el('th',{text:'الصنف'}),el('th',{cls:'n',text:'العدد × السعر'}),el('th',{cls:'n',text:'المبلغ'})]));
+      r.lines.forEach(function(l){tb.appendChild(el('tr',{},[el('td',{text:l.name}),el('td',{cls:'n',text:fmt(l.qty)+(l.price!=null?' × '+fmt(l.price):' '+l.unit)}),el('td',{cls:'n',text:l.amt!=null?fmt(l.amt):''})]))});
+      c.appendChild(tb)}
+    c.appendChild(kv(r.lines.length?'إجمالي الفاتورة':(r.id.charAt(0)==='p'?'المبلغ':'الرصيد السابق'),fmt(r.total),true));
+    if(r.who||r.note)c.appendChild(el('div',{cls:'mut',style:'font-size:12px;padding:2px 0',text:[r.who?'استلم: '+r.who:'',r.note].filter(Boolean).join(' • ')}));
+    c.appendChild(kv('السابق',bt(r.prev)));
+    c.appendChild(kv('الرصيد بعدها',bt(r.bal),true));
+    m.appendChild(c)});
   m.appendChild(el('div',{cls:'row2 np'},[el('button',{cls:'btn',text:'طباعة / PDF',onclick:function(){window.print()}}),el('button',{cls:'btn o',text:'تنزيل Excel',onclick:function(){csv('كشف '+p.name,[['التاريخ','البيان','استلم','ملاحظات',a,b,'الرصيد']].concat(s.rows.map(function(r){return[r.date,r.desc,r.who,r.note,r.v>0?r.v:'',r.v<0?-r.v:'',r.bal]})))}})]));
   if(INS.enabled&&p.kind==='customer')m.appendChild(el('div',{cls:'row2 np',style:'margin-top:8px'},[el('button',{cls:'btn o',text:'كشف PDF باسم المحل',onclick:function(){waSheet(p.id)}}),el('button',{cls:'btn',style:'background:#25D366;color:#fff',text:'ابعت للعميل واتساب',onclick:function(){waSheet(p.id)}})]));
   m.appendChild(el('button',{cls:'btn t np',style:'margin-top:8px',text:p.kind==='customer'?'+ تحصيل من '+p.name:'+ دفع لـ '+p.name,onclick:function(){go('add',{type:p.kind==='customer'?'payment_in':'payment_out'})}}));
