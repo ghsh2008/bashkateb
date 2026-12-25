@@ -62,7 +62,8 @@ tr:last-child td{border-bottom:0}
 .tag.in{background:#E6F4EC;color:var(--green)}.tag.use{background:var(--gold2)}.tag.count{background:#E7ECF7}
 .empty{color:var(--mut);text-align:center;padding:18px 6px}
 nav{position:fixed;bottom:0;inset-inline:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
-nav button,nav a{display:flex;align-items:center;justify-content:center;height:60px;font-size:13px;font-weight:500;color:var(--mut);border-top:3px solid #fff;text-decoration:none}
+nav{font-size:13px}
+nav button,nav a{display:flex;align-items:center;justify-content:center;height:60px;font-size:inherit;font-weight:500;color:var(--mut);border-top:3px solid #fff;text-decoration:none}
 nav .on{font-weight:800;color:var(--navy);border-top-color:var(--gold)}
 .pin{max-width:360px;margin:40px auto;padding:0 20px;display:flex;flex-direction:column;gap:12px;text-align:center}
 .pin input[type=tel]{border:2px solid var(--line);border-radius:14px;padding:12px;font-size:26px;text-align:center;letter-spacing:6px;background:#fff;direction:ltr}
@@ -83,7 +84,8 @@ nav .on{font-weight:800;color:var(--navy);border-top-color:var(--gold)}
  body{padding-bottom:24px}
  .wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:8px;align-items:start}
  nav{position:sticky;inset:auto;top:76px;display:flex;flex-direction:column;border:0;background:none;padding:14px 0 0 0;margin-inline-start:16px}
- nav button,nav a{justify-content:flex-start;height:48px;font-size:15px;padding:0 14px;border-top:0;border-inline-start:4px solid transparent;border-radius:0 12px 12px 0}
+ nav{font-size:15px}
+ nav button,nav a{justify-content:flex-start;height:48px;padding:0 14px;border-top:0;border-inline-start:4px solid transparent;border-radius:0 12px 12px 0}
  nav .on{background:#fff;border-inline-start-color:var(--gold)}
  main{padding:16px 16px 16px 16px}
  .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
@@ -169,13 +171,17 @@ function askPin(note,locked){
  msg.appendChild(f);inp.focus();
 }
 
-var TABS=[['home','الرئيسية'],['cards','الحصص'],['flour','الدقيق'],['min','التحويلات'],['cash','المصاريف']];
+function tabs(){var m=D.modules||{bakery:true},t=[['home','الرئيسية']];if(m.bakery)t.push(['cards','الحصص']);if(D.goods_token)t.push(['goods',m.ration?'السلع':'الدكان']);if(m.bakery){t.push(['flour','الدقيق']);t.push(['min','التحويلات'])}t.push(['cash','المصاريف']);return t}
+// The goods page keeps its own login under its own keys; hand it this device's key and the remembered code so the owner signs in once.
+function openGoods(){var g=D.goods_token;try{var S=window.localStorage,k='bkj:'+g;if(!S.getItem(k+':dev'))S.setItem(k+':dev',DEV);var p=ls('');if(p&&!S.getItem(k))S.setItem(k,p)}catch(e){}location.href='/a/goods.html?t='+encodeURIComponent(g)+'&b='+encodeURIComponent(tok)}
 function show(){
  msg.hidden=true;$('wrap').hidden=false;MONTH=D.month;
  $('sb').textContent=D.name+' · '+mname(D.month);
  $('lo').hidden=false;$('set').hidden=!isOwner();
- var nav=$('nav');nav.textContent='';
+ var nav=$('nav');nav.textContent='';var TABS=tabs();
+ if(window.matchMedia('(max-width:899px)').matches){nav.style.gridTemplateColumns='repeat('+TABS.length+',minmax(0,1fr))';nav.style.fontSize=TABS.length>5?'12px':''}
  TABS.forEach(function(t){
+  if(t[0]==='goods'){nav.appendChild(el('button',{text:t[1],onclick:openGoods}));return}
   if(t[0]==='cards'){nav.appendChild(el('a',{href:'/a/cards.html?t='+encodeURIComponent(tok),text:t[1]}));return}
   nav.appendChild(el('button',{cls:VIEW===t[0]?'on':'',text:t[1],'aria-current':VIEW===t[0]?'page':null,onclick:function(){VIEW=t[0];show();window.scrollTo(0,0)}}));
  });
