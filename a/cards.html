@@ -156,10 +156,10 @@ function HD(p){return {'content-type':'application/json','x-pin':p==null?PIN:p,'
 function isOwner(){return !D||!D.me||D.me.role==='owner'}
 function getPin(){return ls('')||''}
 function setPin(p){ls('',p||null)}
-function queue(){try{return JSON.parse(ls(':q')||'[]')}catch(e){return []}}
+var PERSIST=(function(){try{var S=window.localStorage;S.setItem('bk:t','1');S.removeItem('bk:t');return true}catch(e){return false}})(); function queue(){try{return JSON.parse(ls(':q')||'[]')}catch(e){return []}}
 function setQueue(q){ls(':q',q.length?JSON.stringify(q):null)}
-function saveCache(){}
-function loadCache(){ls(':d',null);return null}
+function saveCache(){if(PERSIST&&BASE&&getPin()&&BASE.month===BASE.today.slice(0,7))ls(':d',JSON.stringify(BASE))}
+function loadCache(){if(!PERSIST)return null;try{return JSON.parse(ls(':d')||'null')}catch(e){return null}}
 
 // Display data = last server copy + the movements still waiting on this device.
 function derive(){
@@ -183,7 +183,7 @@ function flush(){var q=queue();if(!q.length||FLUSHING)return Promise.resolve();F
 // Offline mode was removed (15 Dec 2026): every movement goes straight to the server; if there is no internet it is not saved and the page says so.
 // Temporary trace (15 Dec 2026): each step of recording is sent as a URL so it shows in the server request log; carries no names or PIN.
 function diag(){}
-function record(it,ok,fail){diag('send',it.type+' c'+it.card_id+' q'+(it.qty||it.amount)+' d'+it.date);var ok0=ok,fail0=fail;ok=function(u){diag('ok','');ok0(u)};fail=function(m){diag('fail',m);fail0(m)};var u=uid();it.client_uid=u;call(it.type==='pay'?'pay':'take',it).then(function(d){setBase(d);render();ok(u)}).catch(function(e){if(!e.server){ONLINE=false;render()}fail(e.server?e.message:'مفيش نت، والحركة ما اتسجلتش. اتأكد من النت ودوس «سجّل» تاني.')})}
+function record(it,ok,fail){diag('send',it.type+' c'+it.card_id+' q'+(it.qty||it.amount)+' d'+it.date);var ok0=ok,fail0=fail;ok=function(u){diag('ok','');ok0(u)};fail=function(m){diag('fail',m);fail0(m)};var u=uid();it.client_uid=u;call(it.type==='pay'?'pay':'take',it).then(function(d){setBase(d);render();ok(u)}).catch(function(e){if(!e.server&&PERSIST){ONLINE=false;it.at=new Date().toISOString();var q=queue();q.push(it);setQueue(q);derive();render();ok(u);toast('مفيش نت: الحركة اتحفظت على الجهاز وهتتبعت لما النت يرجع');return}if(!e.server){ONLINE=false;render()}fail(e.server?e.message:'مفيش نت، والحركة ما اتسجلتش. اتأكد من النت ودوس «سجّل» تاني.')})}
 function reload(m){return fetch(API+'?t='+tok+(m?'&m='+m:''),{cache:'no-store',headers:HD()}).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()}).then(function(d){MONTH=m||'';setBase(d);render();return flush()})}
 // In-page dialogs: window.confirm / alert are silent in some in-app browsers (WhatsApp, Facebook), so nothing would happen.
 function ask(msg,yes,no,onYes){var bg=el('div',{cls:'sheet',style:'align-items:center;z-index:80'});var box=el('div',{style:'border-radius:16px;max-width:420px;margin:0 16px'},[el('p',{style:'font-size:16px;line-height:1.8;margin:4px 0 14px;white-space:pre-line',text:msg}),el('div',{cls:'row2'},[el('button',{cls:'btn',type:'button',text:yes,onclick:function(){bg.remove();onYes()}}),no?el('button',{cls:'btn o',type:'button',text:no,onclick:function(){bg.remove()}}):null])]);if(!no)box.lastChild.style.gridTemplateColumns='1fr';bg.appendChild(box);document.body.appendChild(bg)}
@@ -235,7 +235,7 @@ function render(){
     nav.appendChild(b)});
   var q=queue().length;
   if(!ONLINE||q)app.appendChild(el('div',{cls:'ok',style:'background:'+(ONLINE?'#E3F8FA;color:#0A2D6B':'#FEF5E7;color:#B7791F')},[
-    !ONLINE?'📴 مفيش نت دلوقتي. البرنامج محتاج نت عشان يسجّل، والأرقام دي من آخر تحديث الساعة '+hm(BASE.at)+'. ':'',
+    !ONLINE?(PERSIST?'📴 مفيش نت دلوقتي. الأرقام دي من آخر تحديث الساعة '+hm(BASE.at)+'، وأي صرف أو دفع تسجّله بيتحفظ على الجهاز ويتبعت لما النت يرجع. ':'📴 مفيش نت دلوقتي. البرنامج محتاج نت عشان يسجّل، والأرقام دي من آخر تحديث الساعة '+hm(BASE.at)+'. '):'',
     q?'⏳ '+q+' حركة متسجلة على الموبايل ومستنية تتبعت. ':'',
     el('a',{href:'#',text:'جرّب تاني',onclick:function(e){e.preventDefault();reload(MONTH).catch(function(){ONLINE=false;render()})}})]));
   if(!current())app.appendChild(el('div',{cls:'ok',style:'background:#FEF5E7;color:#B7791F'},['بتتفرج على '+monName(D.month)+'. ',el('a',{href:'#',text:'ارجع للشهر الحالي',onclick:function(e){e.preventDefault();reload('').catch(function(){needNet()})}})]));
@@ -473,7 +473,7 @@ function excel(){
 var msg=$('msg');
 if(!/^[a-f0-9]{24,64}$/.test(tok)){msg.textContent='الرابط ناقص. افتح الرابط اللي استلمته زي ما هو.';return}
 // No offline copy any more: remove the old page cache from phones that had it.
-if('serviceWorker' in navigator){try{navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}catch(e){}}
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/a/sw.js',{scope:'/a/'}).catch(function(){})}catch(e){}}
 try{caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('bk-bread-')===0)caches.delete(k)})})}catch(e){}
 window.addEventListener('online',function(){reload(MONTH).catch(function(){})});
 window.addEventListener('offline',function(){if(D){ONLINE=false;render()}});
@@ -500,7 +500,7 @@ function load(pin,keep){
     if(r.status===400)return r.json().catch(function(){return{}}).then(function(){msg.hidden=false;msg.textContent='الموبايل ده مش بيسمح للبرنامج يتعرّف عليه. افتح اللينك في كروم.'});
     if(!r.ok)throw new Error('http '+r.status);
     return r.json().then(function(d){PIN=pin;if(pin&&keep)setPin(pin);setBase(d);show();return flush()})})
-  .catch(function(){if(D){ONLINE=false;render()}else msg.textContent='مفيش نت. البرنامج محتاج نت عشان يفتح، اتأكد من النت وافتحه تاني.'})}
+  .catch(function(){if(D){ONLINE=false;render()}else msg.textContent='مفيش نت، ومفيش نسخة محفوظة على الجهاز ده. افتح البرنامج مرة وإنت متصل بالنت وعلّم «افتكرني»، وبعدها هيفتح من غير نت.'})}
 load(getPin(),true);
 })();
 </script>

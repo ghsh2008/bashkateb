@@ -122,7 +122,14 @@ var tok=new URLSearchParams(location.search).get('t')||'';
 var PK='bkbread:'+tok.slice(0,12),MEM={};
 function ls(k,v){k=PK+k;try{var S=window.localStorage;if(!S)throw 0;if(v===undefined)return S.getItem(k);if(v===null)S.removeItem(k);else S.setItem(k,v);return}catch(e){if(v===undefined)return MEM.hasOwnProperty(k)?MEM[k]:null;if(v===null)delete MEM[k];else MEM[k]=String(v)}}
 function devKey(){var k=ls(':dev');if(!k||!/^[a-z0-9]{16,64}$/.test(k)){var a=new Uint8Array(16);(window.crypto||window.msCrypto).getRandomValues(a);k=Array.prototype.map.call(a,function(b){return ('0'+b.toString(16)).slice(-2)}).join('');ls(':dev',k)}return k}
-var DEV=devKey(),PIN='',D=null,VIEW='home',MONTH='',BUSY=false;
+var DEV=devKey(),PIN='',D=null,VIEW='home',MONTH='',BUSY=false,OFF=false,FL=false;
+// Without internet: the last copy of the month is kept on the device (only when the code is remembered and the browser really keeps storage),
+// and new entries wait in an outbox until the network is back. The server ignores an entry it already has (client_uid).
+var PERSIST=(function(){try{var S=window.localStorage;S.setItem('bk:t','1');S.removeItem('bk:t');return true}catch(e){return false}})();
+function outbox(){if(!PERSIST)return [];try{return JSON.parse(ls(':aq')||'[]')}catch(e){return []}}
+function setOutbox(q){ls(':aq',q.length?JSON.stringify(q):null)}
+function saveSnap(){if(PERSIST&&D&&ls('')&&D.month===D.today.slice(0,7)){D._saved=Date.now();try{ls(':ad',JSON.stringify(D))}catch(e){}}}
+function loadSnap(){if(!PERSIST)return null;try{return JSON.parse(ls(':ad')||'null')}catch(e){return null}}
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function $(id){return document.getElementById(id)}
 function el(tag,a,kids){var e=document.createElement(tag);a=a||{};for(var k in a){var v=a[k];if(v==null||v===false)continue;if(k==='cls')e.className=v;else if(k==='text')e.textContent=v;else if(k.slice(0,2)==='on')e[k]=v;else e.setAttribute(k,v===true?'':v)}(kids||[]).forEach(function(c){if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
@@ -155,7 +162,7 @@ function halt(t){$('wrap').hidden=true;msg.hidden=false;msg.textContent=t;$('lo'
 function load(pin){
  return call('GET',null,pin).then(function(j){
   if(j._s!==200){fail(j);return false}
-  D=j;if(pin!=null)PIN=pin;show();return true;
+  D=j;OFF=false;if(pin!=null)PIN=pin;saveSnap();show();flushOut();return true;
  });
 }
 function askPin(note,locked){
@@ -167,7 +174,7 @@ function askPin(note,locked){
  var f=el('form',{cls:'pin'},[el('h2',{text:'اكتب كود البرنامج'}),el('p',{cls:'lbl',text:'الكود اللي استلمته مع الرابط.'}),inp,el('label',{cls:'keep','for':'keep'},[keep,'افتكر الكود على الجهاز ده']),go,err]);
  f.onsubmit=function(e){e.preventDefault();var p=inp.value.replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x0660)}).trim();if(!/^\d{4,8}$/.test(p)){err.textContent='الكود أرقام بس.';return}
   go.disabled=true;err.textContent='';
-  load(p).then(function(ok){if(ok&&keep.checked)ls('',p)}).catch(function(){go.disabled=false;err.textContent='مفيش نت. اتأكد من الاتصال وجرّب تاني.'})};
+  load(p).then(function(ok){if(ok&&keep.checked){ls('',p);saveSnap()}}).catch(function(){go.disabled=false;err.textContent='مفيش نت. اتأكد من الاتصال وجرّب تاني.'})};
  msg.appendChild(f);inp.focus();
 }
 
@@ -187,6 +194,7 @@ function show(){
  });
  var a=$('app');a.textContent='';
  a.appendChild(monthBar());
+ var ob=offBar();if(ob)a.appendChild(ob);
  ({home:home,flour:flour,min:ministry,cash:cash})[VIEW](a);
 }
 function monthBar(){
@@ -196,7 +204,20 @@ function monthBar(){
  s.onchange=function(){MONTH=s.value;refresh()};
  return el('div',{cls:'mon'},[el('span',{cls:'lbl',text:'الشهر:'}),s,el('button',{cls:'btn line',text:'تحديث',onclick:function(){refresh().then(function(){toast('اتحدّث ✓')})}})]);
 }
-function refresh(){return call('GET').then(function(j){if(j._s!==200){fail(j);return}D=j;show()}).catch(function(){toast('مفيش نت دلوقتي')})}
+function refresh(){return call('GET').then(function(j){if(j._s!==200){fail(j);return}D=j;OFF=false;saveSnap();show();flushOut()}).catch(function(){OFF=true;show();toast('مفيش نت دلوقتي')})}
+function pendTxt(it){var d=it.data,k=d.kind;if(it.op==='flour_add')return (k==='in'?'وارد دقيق ':k==='use'?'خبيز ':'جرد ')+sk(d.sacks);if(it.op==='transfer_add')return (k==='received'?'تحويل اتحوّل ':'مستحق إضافي ')+egp(d.amount);return (k==='income'?'إيراد ':'مصروف '+(d.category||'')+' ')+egp(d.amount)}
+function offBar(){var q=outbox();if(!OFF&&!q.length)return null;
+ var c=el('div',{cls:'note warn'},[el('b',{text:OFF?'مفيش نت دلوقتي':'في حركات لسه بتتبعت'}),el('span',{text:(OFF?'الأرقام دي من آخر مرة فتحت فيها وإنت متصل'+(D._saved?' ('+new Date(D._saved).toLocaleString('ar-EG',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+')':'')+'. ':'')+(q.length?q.length+' حركة محفوظة على الجهاز ومستنية النت، والأرقام مش هتتغير بيها غير لما تتبعت.':'اللي هتسجله هيتحفظ على الجهاز ويتبعت لما النت يرجع.')})]);
+ q.forEach(function(it){c.appendChild(el('div',{cls:'row'},[el('span',{text:'⏳ '+pendTxt(it)+' · '+dm(it.data.date||D.today)}),el('button',{cls:'x',text:'مسح',onclick:function(){setOutbox(outbox().filter(function(x){return x.data.client_uid!==it.data.client_uid}));show()}})]))});
+ c.appendChild(el('div',{cls:'acts'},[el('button',{cls:'btn line',text:'جرّب تاني',onclick:function(){refresh()}})]));c.style.cursor='default';return c}
+function flushOut(){var q=outbox();if(!q.length||FL)return;FL=true;var it=q[0];
+ call('POST',{t:tok,op:it.op,data:it.data,m:MONTH}).then(function(j){FL=false;
+  if(j._s===401||j._s===403||j._s===404||j._s===429)return;
+  setOutbox(outbox().filter(function(x){return x.data.client_uid!==it.data.client_uid}));
+  if(j._s===200){D=j;OFF=false;saveSnap()}else toast('حركة اترفضت: '+(ERR[j.error]||j.error||''));
+  show();flushOut();
+ }).catch(function(){FL=false;OFF=true})}
+window.addEventListener('online',function(){if(D)refresh()});
 function go(v){return function(){VIEW=v;show();window.scrollTo(0,0)}}
 function row(a,b,cls){return el('div',{cls:'row'+(cls?' '+cls:'')},[el('span',{text:a}),el('b',{text:b})])}
 
@@ -328,8 +349,10 @@ function post(op,data,okText,done,bad){
  if(BUSY)return;BUSY=true;
  call('POST',{t:tok,op:op,data:data,m:MONTH}).then(function(j){BUSY=false;
   if(j._s!==200){var t=ERR[j.error]||('ما اتسجلتش: '+(j.error||''));if(j.error==='pin'||j.error==='wrong'||j.error==='locked'){fail(j);return}if(bad)bad(t);else toast(t);return}
-  D=j;if(done)done();show();toast(okText);
- }).catch(function(){BUSY=false;var t='مفيش نت. الحركة ما اتسجلتش، جرّب تاني لما النت يرجع.';if(bad)bad(t);else toast(t)});
+  D=j;OFF=false;saveSnap();if(done)done();show();toast(okText);
+ }).catch(function(){BUSY=false;
+  if(PERSIST&&/_add$/.test(op)&&data.client_uid){if(!data.date)data.date=D.today;var q=outbox();q.push({op:op,data:data});setOutbox(q);OFF=true;if(done)done();show();toast('مفيش نت: اتحفظت على الجهاز وهتتبعت لما النت يرجع');return}
+  var t='مفيش نت. الحركة ما اتسجلتش، جرّب تاني لما النت يرجع.';if(bad)bad(t);else toast(t)});
 }
 function settings(){
  var s=D.settings;
@@ -338,9 +361,10 @@ function settings(){
   function(v){delete v.client_uid;return ['settings_save',v]},{bread_price:s.bread_price,ministry_per_loaf:s.ministry_per_loaf,sack_kg:s.sack_kg});
 }
 $('set').onclick=settings;
-$('lo').onclick=function(){confirmBox('تخرج من البرنامج على الجهاز ده؟','خروج',function(){ls('',null);PIN='';D=null;askPin()})};
+$('lo').onclick=function(){if(outbox().length){toast('في حركات لسه ما اتبعتتش. استنى النت يرجع وتتبعت، وبعدين اخرج.');return}confirmBox('تخرج من البرنامج على الجهاز ده؟','خروج',function(){ls('',null);PIN='';D=null;askPin()})};
 if(!/^[a-f0-9]{24,64}$/.test(tok))halt('الرابط ده مش كامل. افتح الرابط اللي وصلك زي ما هو.');
-else{var saved=ls('')||'';if(saved){PIN=saved;load(saved).catch(function(){halt('مفيش نت. اتأكد من الاتصال وافتح الصفحة تاني.')})}else load('').catch(function(){halt('مفيش نت. اتأكد من الاتصال وافتح الصفحة تاني.')})}
+else{var saved=ls('')||'';if(saved){PIN=saved;load(saved).catch(function(){var sn=loadSnap();if(sn){D=sn;OFF=true;show()}else halt('مفيش نت، ومفيش نسخة محفوظة على الجهاز ده. افتح البرنامج مرة وإنت متصل بالنت وعلّم «افتكر الكود»، وبعدها هيفتح من غير نت.')})}else load('').catch(function(){halt('مفيش نت. أول مرة لازم تفتح البرنامج وإنت متصل بالنت.')})}
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/a/sw.js',{scope:'/a/'}).catch(function(){})}catch(e){}}
 })();
 </script>
 </body>
