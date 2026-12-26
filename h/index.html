@@ -67,6 +67,7 @@ select{font-family:var(--f);font-size:14px;padding:6px 10px;border:1px solid var
 .sv{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:6px 14px;font-size:14px}
 .sv[disabled]{opacity:.5}
 .lk[disabled]{opacity:.4}
+.lv1{font-weight:700;color:var(--navy)}.lv2{font-weight:600;padding-inline-start:14px}.lv3{padding-inline-start:28px}.lv4{padding-inline-start:42px;color:var(--mut)}
 .ug{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}.warnt{color:#9A6200;font-weight:600}
 .ubar{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin:8px 0}.ubar i{display:block;height:100%;background:var(--green);border-radius:999px}.ubar i.near{background:#E0A100}.ubar i.full{background:var(--red)}
 .un{font-size:12px;color:var(--mut)}
@@ -103,7 +104,7 @@ input.bal{width:110px;text-align:left}
 var API='https://vuqydfqlfnzfwsosbrmo.supabase.co/functions/v1/bk-ledger-page';
 var CUR={EGP:'جنيه',USD:'دولار',EUR:'يورو',SAR:'ريال',AED:'درهم',GBP:'إسترليني',KWD:'دينار كويتي',QAR:'ريال قطري',GLD:'جرام ذهب'};
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-var PERSONAL='شخصي',D=null,tab='sum',fMonth='',fProj='',fKind='',fCen='';
+var PERSONAL='شخصي',D=null,tab='sum',fMonth='',fProj='',fKind='',fCen='',fParty='',fNat='',fItem='',txMode='det',aggD=4;
 function cur(c){return CUR[c]||c}
 function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
 function money(n,c){return fmt(n)+' '+cur(c)}
@@ -148,14 +149,33 @@ function viewSum(){
 }
 function sel(opts,val,on){var s=el('select');opts.forEach(function(o){var op=el('option',{value:o[0],text:o[1]});if(o[0]===val)op.selected=true;s.appendChild(op)});s.onchange=function(){on(s.value)};return s}
 function cenOf(e){return e.party?(pCenters()[e.party]||'من غير مركز'):'من غير طرف'}
-function filtered(){return D.entries.filter(function(e){return(!fMonth||ym(e.entry_date)===fMonth)&&(pNames().length?(!fCen||cenOf(e)===fCen):(!fProj||e.project===fProj))&&(!fKind||e.kind===fKind)})}
+var NATS=[['income','دخل – إيراد'],['expense','مصروف – نفقات'],['trust','أمانة – عهدة'],['invest','استثمار – تجارة'],['transfer','تبديل بين المحافظ'],['un','لسه من غير توجيه']];
+function natOf(e){return e.kind==='transfer'?'transfer':e.routed===false?'un':e.kind==='person'?'trust':(e.nature==='invest'||e.category===D.invest_category)?'invest':e.kind}
+function natAr(n){var x=NATS.filter(function(a){return a[0]===n})[0];return x?x[1]:n}
+function itemOf(e){var n=natOf(e);return n==='trust'?(e.person||''):n==='invest'?(e.project||''):n==='transfer'?wName(e.wallet_id):n==='un'?'':(e.category||'')}
+function isInE(e){return e.kind==='income'||(e.kind==='person'&&e.direction==='received')||(e.kind==='transfer'&&e.direction==='in')}
+function filtered(){var hc=pNames().length>0;return D.entries.filter(function(e){if(fMonth&&ym(e.entry_date)!==fMonth)return false;if(!hc)return(!fProj||e.project===fProj)&&(!fKind||e.kind===fKind);return(!fCen||cenOf(e)===fCen)&&(!fParty||e.party===fParty)&&(!fNat||natOf(e)===fNat)&&(!fItem||itemOf(e)===fItem)})}
+function txAgg(list){
+  var T={},order=[];function node(path){var k=path.join('\u0001');if(!T[k]){T[k]={path:path,c:{}};order.push(k)}return T[k]}
+  list.forEach(function(e){var p=[cenOf(e),e.party||'من غير طرف',natAr(natOf(e)),itemOf(e)||'—'],v=Number(e.amount),f=isInE(e)?'i':'o';
+    for(var d=1;d<=aggD;d++){var n=node(p.slice(0,d));n.c[e.currency]=n.c[e.currency]||{i:0,o:0,n:0};n.c[e.currency][f]+=v;n.c[e.currency].n++}});
+  order.sort();var rows=[];
+  order.forEach(function(k){var n=T[k],d=n.path.length;Object.keys(n.c).sort().forEach(function(c,ix){var x=n.c[c];rows.push([{node:el('span',{cls:'lv'+d,text:ix?'':n.path[d-1]})},cur(c),{t:x.o?fmt(x.o):'',cls:x.o?'neg':''},{t:x.i?fmt(x.i):'',cls:x.i?'pos':''},x.n])})});
+  return table([{t:'المركز ‹ الطرف ‹ النوع ‹ البند'},{t:'العملة'},{t:'خرج',n:1},{t:'دخل',n:1},{t:'عدد',n:1}],rows)}
 function viewTx(){
   var months=[],projs=[];D.entries.forEach(function(e){if(months.indexOf(ym(e.entry_date))<0)months.push(ym(e.entry_date));if(projs.indexOf(e.project)<0)projs.push(e.project)});months.sort().reverse();projs.sort();
   var hasC=pNames().length>0,cens=[];(D.parties||[]).forEach(function(p){if(p.center&&cens.indexOf(p.center)<0)cens.push(p.center)});
   var f=el('div',{cls:'filters'},[
     sel([['','كل الشهور']].concat(months.map(function(m){return[m,ymName(m)]})),fMonth,function(x){fMonth=x;render()}),
-    hasC?sel([['','كل المراكز']].concat(cens.map(function(c){return[c,c]})).concat([['من غير طرف','لسه من غير طرف']]),fCen,function(x){fCen=x;render()}):sel([['','كل المشاريع']].concat(projs.map(function(p){return[p,p]})),fProj,function(x){fProj=x;render()}),
-    sel([['','كل الأنواع'],['expense','مصروف'],['income','إيراد'],['person','حساب جاري'],['transfer','تحويل']],fKind,function(x){fKind=x;render()})]);
+    hasC?sel([['','كل المراكز']].concat(cens.map(function(c){return[c,c]})).concat([['من غير طرف','لسه من غير طرف']]),fCen,function(x){fCen=x;fParty='';render()}):sel([['','كل المشاريع']].concat(projs.map(function(p){return[p,p]})),fProj,function(x){fProj=x;render()}),
+    hasC?sel([['','كل الأطراف']].concat((D.parties||[]).filter(function(p){return !fCen||p.center===fCen}).map(function(p){return[p.name,p.name]})),fParty,function(x){fParty=x;render()}):sel([['','كل الأنواع'],['expense','مصروف'],['income','إيراد'],['person','حساب جاري'],['transfer','تحويل']],fKind,function(x){fKind=x;render()})]);
+  if(hasC){
+    f.appendChild(sel([['','كل الأنواع']].concat(NATS),fNat,function(x){fNat=x;fItem='';render()}));
+    if(fNat&&fNat!=='un'){var its=[];D.entries.forEach(function(e){if(natOf(e)===fNat){var it=itemOf(e);if(it&&its.indexOf(it)<0)its.push(it)}});its.sort();
+      f.appendChild(sel([['',fNat==='trust'?'كل الحسابات':fNat==='invest'?'كل المشاريع':fNat==='transfer'?'كل المحافظ':'كل البنود']].concat(its.map(function(x){return[x,x]})),fItem,function(x){fItem=x;render()}))}
+    f.appendChild(sel([['det','عرض تفصيلي'],['agg','عرض مجمّع']],txMode,function(x){txMode=x;render()}));
+    if(txMode==='agg'){f.appendChild(sel([['1','لحد المركز'],['2','لحد الطرف'],['3','لحد النوع'],['4','لحد البند']],String(aggD),function(x){aggD=Number(x);render()}));var fl=filtered();return box('الحركات – مجمّع ('+fl.length+' حركة)',txAgg(fl),f)}
+  }
   var rows=filtered().map(function(e){return [dmy(e.entry_date),{node:el('span',{cls:'tag'+(e.kind==='income'?' inc':e.kind==='person'||e.kind==='transfer'?' per':''),text:kindAr(e)})},what(e),hasC?cenOf(e)+(e.project&&e.project!==PERSONAL?' – '+e.project:''):e.project,wName(e.wallet_id),{t:fmt(e.amount)},cur(e.currency),e.file_url&&/^https:\/\//.test(e.file_url)?{node:el('a',{href:e.file_url,target:'_blank',rel:'noopener',text:'عرض'})}:'']});
   return box('الحركات ('+rows.length+')',table([{t:'التاريخ'},{t:'النوع'},{t:'البيان'},{t:hasC?'المركز':'المشروع'},{t:'المحفظة'},{t:'المبلغ',n:1},{t:'العملة'},{t:'المستند'}],rows),f);
 }
