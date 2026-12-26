@@ -66,6 +66,7 @@ select{font-family:var(--f);font-size:14px;padding:6px 10px;border:1px solid var
 .rt .ok{color:var(--green);font-size:13px;font-weight:600}.rt .bad{color:var(--red);font-size:13px;font-weight:600}
 .sv{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:6px 14px;font-size:14px}
 .sv[disabled]{opacity:.5}
+.lk[disabled]{opacity:.4}
 .rt .lrn{font-size:12px;color:#9A6200;background:#FFF4E0;border-radius:8px;padding:5px 9px}
 td.warn{color:#9A6200;font-weight:600}
 .gh{padding:8px 14px 2px;font-size:12px;font-weight:700;color:var(--mut)}
@@ -289,7 +290,52 @@ function viewTree(){
   v.appendChild(treeBox('قائمة المشاريع – استثمار وتجارة وأعمال وإدارة أصول','projects',D.projects||[],null,''));
   v.appendChild(el('div',{cls:'note',text:'الحذف متاح بس للي مفيش عليه حركات، أو بعد نقل حركاته على اسم تاني من نفس القائمة. قائمة المحافظ وعملاتها في تبويب «المحافظ».'}));
   return v}
-var TABS=[['sum','الملخص',viewSum],['tx','الحركات',viewTx],['wal','المحافظ',viewWal],['per','الحسابات الجارية',viewPer],['proj','المشاريع',viewProj],['bud','الموازنة',viewBud]];
+var kType='month',kOff=0;
+function dstr(d){return d.toISOString().slice(0,10)}
+function kRange(type,off){var t=new Date(D.today+'T00:00:00Z'),y=t.getUTCFullYear(),m=t.getUTCMonth(),a,b,n=0;
+  if(type==='week'){a=new Date(weekStart()+'T00:00:00Z');a.setUTCDate(a.getUTCDate()+7*off);b=new Date(a.getTime());b.setUTCDate(b.getUTCDate()+6)}
+  else{n=type==='month'?1:type==='quarter'?3:type==='half'?6:12;var s=Math.floor(m/n)*n+off*n;a=new Date(Date.UTC(y,s,1));b=new Date(Date.UTC(y,s+n,0))}
+  return {from:dstr(a),to:dstr(b),months:n}}
+function kStats(r){var S={tot:{},cat:{},party:{},grp:{},trust:{},inv:{},un:{},n:0};
+  function add(o,k,f,v){o[k]=o[k]||{};o[k][f]=(o[k][f]||0)+v}
+  D.entries.forEach(function(e){if(e.kind==='transfer'||e.entry_date<r.from||e.entry_date>r.to)return;var c=e.currency,v=Number(e.amount);S.n++;
+    if(e.routed===false){add(S.un,c,e.kind==='income'?'inc':'exp',v);return}
+    if(e.kind==='person'){add(S.trust,c,e.direction==='gave'?'out':'in',v);return}
+    if(e.category===D.invest_category||e.nature==='invest'){add(S.inv,c,e.kind==='income'?'in':'out',v);return}
+    var f=e.kind==='income'?'inc':'exp';add(S.tot,c,f,v);add(S.party,c+'|'+(e.party||'غير محدد'),f,v);
+    if(f==='exp'){add(S.cat,c+'|'+e.category,'v',v);add(S.grp,c+'|'+((D.groups&&D.groups[e.category])||'بدون مجموعة'),'v',v)}});
+  return S}
+function chg(a,b){if(!b)return a?'جديد':'—';if(b<0||a<0)return '—';var p=Math.round((a-b)/b*100);return p>0?'زاد '+p+'%':p<0?'قلّ '+(-p)+'%':'زي ما هو'}
+function kBudget(r,c){if(!r.months)return null;var bud=0,act=0,over=0,n=0;(D.budgets||[]).forEach(function(b){if(b.currency!==c)return;var m=Number(b.amount)*(b.period==='year'?r.months/12:r.months),a=0;
+    D.entries.forEach(function(e){if(e.kind==='expense'&&e.routed!==false&&e.project===b.project&&e.category===b.category&&e.currency===c&&e.entry_date>=r.from&&e.entry_date<=r.to)a+=Number(e.amount)});
+    bud+=m;act+=a;n++;if(a>m+0.004)over++});
+  return n?{bud:bud,act:act,over:over,n:n}:null}
+function viewKpi(){
+  var r=kRange(kType,kOff),p=kRange(kType,kOff-1),S=kStats(r),P=kStats(p),v=el('div');
+  var prev=el('button',{cls:'lk',text:'‹ السابقة'}),next=el('button',{cls:'lk',text:'التالية ›'});prev.onclick=function(){kOff--;render()};next.onclick=function(){if(kOff<0){kOff++;render()}};if(kOff>=0)next.disabled=true;
+  var f=el('div',{cls:'filters'},[sel([['week','أسبوعي'],['month','شهري'],['quarter','ربع سنوي'],['half','نصف سنوي'],['year','سنوي']],kType,function(x){kType=x;kOff=0;render()}),prev,next,el('span',{cls:'tag',text:'من '+dmy(r.from)+' إلى '+dmy(r.to)})]);
+  v.appendChild(el('div',{cls:'box'},[el('h2',{text:'لوحة المؤشرات'}),f]));
+  var cs={};[S.tot,S.trust,S.inv,S.un,P.tot].forEach(function(o){Object.keys(o).forEach(function(c){cs[c]=1})});
+  var list=Object.keys(cs).sort(function(a,b){return a===D.default_currency?-1:b===D.default_currency?1:a<b?-1:1});
+  if(!list.length){v.appendChild(box('الفترة دي',el('div',{cls:'empty',text:'مفيش حركات في الفترة دي.'})));return v}
+  list.forEach(function(c){
+    var t=S.tot[c]||{},q=P.tot[c]||{},inc=t.inc||0,exp=t.exp||0,pi=q.inc||0,pe=q.exp||0,net=inc-exp,pn=pi-pe;
+    var rows=[['الدخل',{t:fmt(inc),cls:'pos'},fmt(pi),chg(inc,pi)],['المصروف',{t:fmt(exp),cls:'neg'},fmt(pe),chg(exp,pe)],['الصافي',{t:fmt(net),cls:net<0?'neg':'pos'},fmt(pn),chg(net,pn)],['نسبة الادخار من الدخل',inc?Math.round(net/inc*100)+'%':'—',pi?Math.round(pn/pi*100)+'%':'—','']];
+    var tr=S.trust[c],iv=S.inv[c];
+    if(tr)rows.push(['أمانات وعُهد: خرج / دخل',fmt(tr.out||0)+' / '+fmt(tr['in']||0),'','']);
+    if(iv)rows.push(['استثمار وتجارة: خرج / دخل',fmt(iv.out||0)+' / '+fmt(iv['in']||0),'','']);
+    var bg=kBudget(r,c);if(bg)rows.push(['الالتزام بالموازنة',{t:fmt(bg.act)+' من '+fmt(bg.bud)+' ('+Math.round(bg.act/bg.bud*100)+'%)',cls:bg.act>bg.bud?'neg':'pos'},'',bg.over?bg.over+' بند عدّى من '+bg.n:'كل البنود في حدودها']);
+    var un=S.un[c];if(un)rows.push(['لسه من غير توجيه: خرج / دخل',{t:fmt(un.exp||0)+' / '+fmt(un.inc||0),cls:'warn'},'','مش محسوبة فوق']);
+    v.appendChild(box('ملخص الفترة – '+cur(c),table([{t:'المؤشر'},{t:'الفترة',n:1},{t:'السابقة',n:1},{t:'التغيّر'}],rows)));
+    function top(o,title,head){var ks=Object.keys(o).filter(function(k){return k.indexOf(c+'|')===0}).sort(function(a,b){return o[b].v-o[a].v});if(!ks.length)return;
+      var po=title==='g'?P.grp:P.cat;v.appendChild(box(head+' – '+cur(c),table([{t:title==='g'?'المجموعة':'البند'},{t:'المصروف',n:1},{t:'من الإجمالي'},{t:'عن السابقة'}],ks.slice(0,10).map(function(k){return [k.slice(c.length+1),fmt(o[k].v),exp?Math.round(o[k].v/exp*100)+'%':'',chg(o[k].v,(po[k]||{}).v||0)]}))))}
+    top(S.cat,'c','أعلى 10 بنود مصروفات');top(S.grp,'g','المصروفات حسب المجموعة');
+    var pk=Object.keys(S.party).filter(function(k){return k.indexOf(c+'|')===0});
+    if(pk.length&&pNames().length)v.appendChild(box('حسب الطرف – '+cur(c),table([{t:'الطرف'},{t:'دخل',n:1},{t:'مصروف',n:1},{t:'الصافي',n:1}],pk.sort(function(a,b){return (S.party[b].exp||0)-(S.party[a].exp||0)}).map(function(k){var x=S.party[k],n=(x.inc||0)-(x.exp||0);return [k.slice(c.length+1),fmt(x.inc||0),fmt(x.exp||0),{t:fmt(n),cls:n<0?'neg':'pos'}]}))));
+  });
+  v.appendChild(el('div',{cls:'note',text:'الأسبوع بيبدأ السبت. التحويل بين المحافظ مش محسوب دخل ولا مصروف. الأمانات والعُهد والاستثمار ظاهرين لوحدهم ومش داخلين في المصروف. الالتزام بالموازنة محسوب على مرصود الفترة كلها (الشهري × عدد الشهور، والسنوي بنسبة الفترة) ومش بيظهر في الأسبوعي. الحركات اللي لسه من غير توجيه بتدخل في الحساب بعد ما تتوجّه.'}));
+  return v}
+var TABS=[['sum','الملخص',viewSum],['kpi','المؤشرات',viewKpi],['tx','الحركات',viewTx],['wal','المحافظ',viewWal],['per','الحسابات الجارية',viewPer],['proj','المشاريع',viewProj],['bud','الموازنة',viewBud]];
 function render(){
   var t=document.getElementById('tabs');t.textContent='';
   var n=unrouted().length,tabs=(D.quick_capture||n)?[['route','التوجيه'+(n?' ('+n+')':''),viewRoute]].concat(TABS):TABS.slice();if(D.can_edit&&(D.quick_capture||pNames().length))tabs.splice(tabs[0][0]==='route'?1:0,0,['tree','التبويب',viewTree]);if(!tabs.some(function(x){return x[0]===tab}))tab='sum';
