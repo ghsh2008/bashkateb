@@ -148,7 +148,7 @@ function fail(j){
  if(j.error==='device_pending')return halt('الجهاز ده جديد على كود «'+(j.name||'')+'». صاحب المخبز لازم يوافق عليه من قسم الحصص ← المستخدمين.');
  if(j.error==='device_blocked')return halt('الجهاز ده موقوف. كلّم صاحب المخبز.');
  if(j.error==='stopped')return halt('كود «'+(j.name||'')+'» موقوف. كلّم صاحب المخبز.');
- if(j.error==='not found')return halt('الرابط ده مش شغال. اتأكد إنك فاتح الرابط اللي وصلك كامل.');
+ if(j.error==='not found')return halt('الحساب ده مقفول. لو فترة التجربة خلصت، كلمنا للتفعيل وبياناتك كلها محفوظة. ولو لسه مشترك، اتأكد إنك فاتح الرابط اللي وصلك كامل.');
  return halt('حصلت مشكلة: '+(j.error||'')+'. جرّب تاني.');
 }
 function halt(t){$('wrap').hidden=true;msg.hidden=false;msg.textContent=t;$('lo').hidden=true;$('set').hidden=true}
