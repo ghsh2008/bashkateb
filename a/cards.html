@@ -174,7 +174,7 @@ function derive(){
 }
 function setBase(d){BASE=d;ONLINE=true;saveCache();derive()}
 
-function call(op,data){return fetch(API,{method:'POST',headers:HD(),body:JSON.stringify({t:tok,op:op,data:data,m:MONTH||undefined})}).then(function(r){return r.json().catch(function(){return{error:'http '+r.status}}).then(function(j){if(!r.ok||j.error){var m={'serial used':'رقم المسلسل ده مستخدم لبطاقة تانية','bad card':'راجع البيانات: الاسم والرقم وعدد الأفراد','bad qty':'العدد مش صحيح','bad amount':'المبلغ مش صحيح','not allowed':'دي لصاحب المخبز بس','this device':'ده الموبايل اللي إنت فاتح منه دلوقتي، مش هينفع تمنعه','void staff':'تقدر تمسح الحركات اللي إنت سجلتها بس، وخلال 10 دقايق من تسجيلها. غير كده كلّم صاحب المخبز.','bad name':'اكتب الاسم'};var e=new Error(m[j.error]||j.error||'حصلت مشكلة، جرّب تاني');e.server=true;throw e}return j})})}
+function call(op,data){return fetch(API,{method:'POST',headers:HD(),body:JSON.stringify({t:tok,op:op,data:data,m:MONTH||undefined})}).then(function(r){return r.json().catch(function(){return{error:'http '+r.status}}).then(function(j){if(!r.ok||j.error){var m={'serial used':'رقم المسلسل ده مستخدم لبطاقة تانية','bad card':'راجع البيانات: الاسم والرقم وعدد الأفراد','bad qty':'العدد مش صحيح','bad amount':'المبلغ مش صحيح','free':'بيع الحر ما اتسجلش، جرّب تاني','not allowed':'دي لصاحب المخبز بس','this device':'ده الموبايل اللي إنت فاتح منه دلوقتي، مش هينفع تمنعه','void staff':'تقدر تمسح الحركات اللي إنت سجلتها بس، وخلال 10 دقايق من تسجيلها. غير كده كلّم صاحب المخبز.','bad name':'اكتب الاسم'};var e=new Error(m[j.error]||j.error||'حصلت مشكلة، جرّب تاني');e.server=true;throw e}return j})})}
 // Send what is waiting; keeps the queue on any network failure.
 function flush(){var q=queue();if(!q.length||FLUSHING)return Promise.resolve();FLUSHING=true;
   return call('takes',{items:q}).then(function(d){var sent={};q.forEach(function(x){sent[x.client_uid]=1});setQueue(queue().filter(function(x){return !sent[x.client_uid]}));setBase(d);FLUSHING=false;render();if(queue().length)return flush()})
@@ -402,6 +402,27 @@ function cardSheet(id){
     call('card_save',{id:x?x.id:null,serial:int(se.value),name:nm.value,persons:pe.value===''?'':int(pe.value),quota_override:qo.value===''?'':int(qo.value),opening:o,opening_debt:odb.value===''?0:dec(odb.value),clear_review:clr?clr.checked:false}).then(function(d){setBase(d);s.remove();render();toast('اتحفظ ✓')}).catch(function(z){er.appendChild(el('div',{cls:'err',text:z.server?z.message:'محتاج نت'}));sb.disabled=false})};
 }
 
+// «بيع حر»: the day's free-price bread sales, kept beside the subsidised handouts so the owner can check the drawer.
+function freeSheet(d){
+  var am=el('input',{type:'tel',inputmode:'decimal',placeholder:'المبلغ بالجنيه'}),lv=el('input',{type:'tel',inputmode:'decimal',placeholder:'اختياري'}),nt=el('input',{placeholder:'اختياري'}),er=el('div'),sb=el('button',{cls:'btn',type:'submit',text:'سجّل'});
+  var f=el('form',{},[lab('بعت عيش حر بكام؟',am),lab('عدد الأرغفة',lv),lab('ملاحظة',nt),el('p',{cls:'mut',text:'هيتسجل على يوم '+dmy(d)+'. تقدر تسجل أكتر من مرة في اليوم، والبرنامج بيجمعهم.'}),er,sb]);
+  f.onsubmit=function(e){e.preventDefault();er.innerHTML='';var a=dec(am.value),n=lv.value.trim()===''?null:dec(lv.value);
+    if(!(a>0)||(n!==null&&!(n>=0))){er.appendChild(el('div',{cls:'err',text:'اكتب المبلغ صح'}));return}
+    if(!ONLINE)return needNet();sb.disabled=true;
+    call('free_add',{amount:a,loaves:n,note:nt.value.trim(),date:d,client_uid:uid()}).then(function(x){setBase(x);render();s.remove();toast('✓ بيع حر '+fmt(a)+' ج')}).catch(function(e){sb.disabled=false;er.appendChild(el('div',{cls:'err',text:e.server?e.message:'مفيش نت، وما اتسجلش. جرّب تاني.'}))})};
+  var s=sheet('بيع حر',f)}
+function drawer(app,d,bread,flour,cr,paid){
+  var fr=(D.free||[]).filter(function(x){return x.sale_date===d}),fs=r2(fr.reduce(function(s,x){return s+Number(x.amount)},0)),sub=r2(bread*(Number(D.bread_price)||0)+flour*(Number(D.flour_price)||0)),box=r2(sub-cr+paid+fs);
+  var c=el('div',{cls:'card'});c.appendChild(el('div',{cls:'hd'},[el('h2',{text:'💵 درج يوم '+dm(d)}),current()?el('button',{cls:'btn t s np',type:'button',text:'+ بيع حر',onclick:function(){freeSheet(d)}}):null]));
+  var b=el('div',{cls:'bd'});c.appendChild(b);
+  [['بيع المدعم ('+fmt(bread)+' رغيف'+(flour?' + '+fmt(flour)+' ك دقيق':'')+')',fmt(sub)+' ج'],['منه آجل لسه ما اتدفعش','− '+fmt(cr)+' ج'],['اتحصّل من آجل قديم','+ '+fmt(paid)+' ج'],['بيع الحر'+(fr.length>1?' ('+fr.length+' مرات)':''),'+ '+fmt(fs)+' ج']].forEach(function(r){b.appendChild(el('div',{cls:'pl'},[el('span',{text:r[0]}),el('b',{text:r[1]})]))});
+  b.appendChild(el('div',{cls:'pl big'},[el('span',{text:'المفروض في الدرج'}),el('b',{text:fmt(box)+' ج'})]));
+  b.appendChild(el('p',{cls:'mut',style:'margin-top:8px',text:'المدعم محسوب بسعر الرغيف '+fmt(D.bread_price)+' ج. المصاريف اللي اتدفعت من الدرج مش محسوبة هنا.'}));
+  app.appendChild(c);
+  if(fr.length){app.appendChild(el('h2',{text:'بيع الحر',style:'margin:16px 0 8px'}));var l=el('div',{cls:'card list'});app.appendChild(l);
+    fr.forEach(function(x){var can=isOwner()||(D.me&&x.user_id===D.me.id&&Date.now()-new Date(x.created_at).getTime()<10*60000);
+      l.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:'بيع حر'+(x.loaves?' · '+fmt(x.loaves)+' رغيف':'')+(x.note?' · '+x.note:'')}),el('small',{text:hm(x.created_at)+(D.who&&D.who[x.user_id]?' · '+D.who[x.user_id]:'')})]),
+        el('div',{style:'display:flex;gap:8px;align-items:center'},[el('b',{text:fmt(x.amount)+' ج'}),can&&current()?el('button',{cls:'btn o s np',type:'button',style:'padding:3px 10px;color:#C0392B',text:'×',onclick:function(){ask('تمسح بيع حر بـ '+fmt(x.amount)+' ج؟','أيوه، امسحه','لا',function(){op('free_void',{id:x.id})})}}):null])]))})}}
 function viewDay(app){
   var d=current()?localToday():D.day;
   var mv=D.moves.filter(function(m){return m.move_date===d});
@@ -410,12 +431,22 @@ function viewDay(app){
   var cr=sum(function(m){return m.kind==='take'&&m.on_credit?Number(m.amount):0}),paid=sum(function(m){return m.kind==='pay'?Number(m.amount):0});
   app.appendChild(el('h1',{text:'حركات يوم '+dm(d)}));
   app.appendChild(el('div',{cls:'kpis'},[el('div',{cls:'kpi'},[el('small',{text:'عيش'}),el('b',{text:fmt(bread)}),el('small',{text:'رغيف'})]),el('div',{cls:'kpi'},[el('small',{text:'دقيق'}),el('b',{text:fmt(flour)}),el('small',{text:'كيلو'})]),el('div',{cls:'kpi r'},[el('small',{text:'آجل النهارده'}),el('b',{text:fmt(cr)}),el('small',{text:'جنيه'})]),el('div',{cls:'kpi g'},[el('small',{text:'اتحصّل من الآجل'}),el('b',{text:fmt(paid)}),el('small',{text:'جنيه'})])]));
+  drawer(app,d,bread,flour,cr,paid);
+  app.appendChild(el('h2',{text:'صرف المدعم',style:'margin:16px 0 8px'}));
   var l=el('div',{cls:'card list'});app.appendChild(l);
   if(!mv.length)l.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'لسه مفيش حركات النهارده. اضغط + صرف.'})]));
   mv.forEach(function(m){var c=card(m.card_id)||{serial:'؟',name:'بطاقة ملغية'};l.appendChild(el('div',{cls:'it click',onclick:function(){if(card(m.card_id))detail(m.card_id)}},[el('div',{cls:'w'},[el('span',{text:c.serial+' · '+c.name}),el('small',{text:(m.pending?'⏳ مستنية النت':m.source==='whatsapp'?'واتساب':'البرنامج')+' · '+hm(m.created_at)})]),el('b',{text:moveTxt(m)})]))});
-  var days={};D.moves.forEach(function(m){if(m.kind!=='take')return;var k=m.move_date;days[k]=days[k]||{b:0,f:0};if(m.unit==='flour')days[k].f+=Number(m.qty);else days[k].b+=Number(m.qty!=null?m.qty:m.loaves)});
-  var ks=Object.keys(days).sort().reverse();
-  if(ks.length){app.appendChild(el('h2',{text:'أيام '+monName(D.month),style:'margin:16px 0 8px'}));var t=el('div',{cls:'card list'});app.appendChild(t);ks.forEach(function(k){t.appendChild(el('div',{cls:'it'},[el('span',{text:dm(k)}),el('b',{text:fmt(days[k].b)+' رغيف'+(days[k].f?' + '+fmt(days[k].f)+' كيلو':'')})]))})}
+  var days={},bp=Number(D.bread_price)||0,fp=Number(D.flour_price)||0;
+  D.moves.forEach(function(m){if(m.kind!=='take')return;var k=m.move_date;days[k]=days[k]||{b:0,f:0,fr:0};if(m.unit==='flour')days[k].f+=Number(m.qty);else days[k].b+=Number(m.qty!=null?m.qty:m.loaves)});
+  (D.free||[]).forEach(function(x){var k=x.sale_date;days[k]=days[k]||{b:0,f:0,fr:0};days[k].fr+=Number(x.amount)});
+  var ks=Object.keys(days).sort().reverse(),val=function(o){return r2(o.b*bp+o.f*fp)};
+  if(ks.length){
+    // weeks run Saturday to Friday
+    var wk={};ks.forEach(function(k){var t=new Date(k+'T00:00:00Z'),st=new Date(t.getTime()-((t.getUTCDay()+1)%7)*864e5).toISOString().slice(0,10);wk[st]=wk[st]||{s:0,fr:0,to:k};wk[st].s+=val(days[k]);wk[st].fr+=days[k].fr;if(k>wk[st].to)wk[st].to=k});
+    app.appendChild(el('h2',{text:'مجموع كل أسبوع',style:'margin:16px 0 8px'}));var w=el('div',{cls:'card list'});app.appendChild(w);
+    Object.keys(wk).sort().reverse().forEach(function(st){var o=wk[st],from=st<D.month+'-01'?D.month+'-01':st;w.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:'من '+dm(from)+' لـ '+dm(o.to)}),el('small',{text:'مدعم '+fmt(o.s)+' ج · حر '+fmt(o.fr)+' ج'})]),el('b',{text:fmt(r2(o.s+o.fr))+' ج'})]))});
+    app.appendChild(el('h2',{text:'أيام '+monName(D.month),style:'margin:16px 0 8px'}));var t=el('div',{cls:'card list'});app.appendChild(t);
+    ks.forEach(function(k){t.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:dm(k)}),el('small',{text:fmt(days[k].b)+' رغيف'+(days[k].f?' + '+fmt(days[k].f)+' كيلو':'')+' مدعم = '+fmt(val(days[k]))+' ج'+(days[k].fr?' · حر '+fmt(days[k].fr)+' ج':'')})]),el('b',{text:fmt(r2(val(days[k])+days[k].fr))+' ج'})]))})}
 }
 
 function viewReport(app){
