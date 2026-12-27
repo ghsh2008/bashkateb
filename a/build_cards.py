@@ -29,6 +29,17 @@ OFFLINE=[
 ("msg.textContent='مفيش نت. البرنامج محتاج نت عشان يفتح، اتأكد من النت وافتحه تاني.'","msg.textContent='مفيش نت، ومفيش نسخة محفوظة على الجهاز ده. افتح البرنامج مرة وإنت متصل بالنت وعلّم «افتكرني»، وبعدها هيفتح من غير نت.'",1),
 ("if('serviceWorker' in navigator){try{navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}catch(e){}}","if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/a/sw.js',{scope:'/a/'}).catch(function(){})}catch(e){}}",1),
 ]
+NOTYET=[
+# Amin only (27 Dec 2026): two more filters on the cards list: no bread taken today (and still has quota), nothing taken this month. With a count and a print button.
+("['done','خلّصت'],['review','محتاجة مراجعة']]","['done','خلّصت'],['notoday','ما صرفش النهارده'],['nomonth','ما صرفش الشهر ده'],['review','محتاجة مراجعة']]",1),
+("box.innerHTML='';var q=norm(Q);","box.innerHTML='';var q=norm(Q);var NY=FILTER==='notoday'||FILTER==='nomonth',CAP=NY?5000:400,dd=current()?localToday():D.day,tk={};D.moves.forEach(function(m){if(m.kind==='take'&&m.move_date===dd)tk[m.card_id]=1});",1),
+("if(FILTER==='review'&&!x.review)return false;","if(FILTER==='notoday'&&(tk[x.id]||!(x.remaining>0)))return false;if(FILTER==='nomonth'&&x.taken>0)return false;if(FILTER==='review'&&!x.review)return false;",1),
+("list.slice(0,400).forEach(function(x){","if(NY)box.appendChild(el('div',{cls:'it'},[el('b',{text:fmt(list.length)+' بطاقة '+(FILTER==='notoday'?'ما صرفتش يوم '+dm(dd)+' ولسه ليها باقي':'ما صرفتش خالص في '+monName(D.month))}),el('button',{cls:'btn o np',type:'button',text:'🖨️ طباعة',style:'width:auto;margin:0;padding:6px 14px',onclick:function(){window.print()}})]));list.slice(0,CAP).forEach(function(x){",1),
+("if(list.length>400)box.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'فيه '+(list.length-400)+' بطاقة كمان","if(list.length>CAP)box.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'فيه '+(list.length-CAP)+' بطاقة كمان",1),
+]
+for a,b,c in NOTYET:
+    assert s.count(a)==c,(a,s.count(a))
+    s=s.replace(a,b)
 for a,b,c in OFFLINE:
     assert s.count(a)==c,(a,s.count(a))
     s=s.replace(a,b)
