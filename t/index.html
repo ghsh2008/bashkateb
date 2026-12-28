@@ -38,6 +38,7 @@ h1{font-size:22px;color:var(--navy);margin-bottom:2px}
 .proj .n{font-size:17px;font-weight:700;color:var(--navy)}
 .proj .c{font-size:13px;color:var(--mut)}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.nums.four{grid-template-columns:repeat(2,1fr)}
 .nums div{background:var(--soft);border-radius:10px;padding:7px 9px}
 .nums .k{font-size:12px;color:var(--mut)}
 .nums .v{font-weight:700;font-size:15px;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
@@ -51,7 +52,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{background:var(--soft);color:var(--navy);text-align:right;font-weight:600;padding:9px 12px;white-space:nowrap}
 td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:left;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
-td.d{white-space:nowrap}
+td.d{white-space:nowrap;direction:ltr;text-align:right}
+@media(max-width:520px){th,td{padding:8px 7px}table{font-size:13px}}
+tr.tot td{background:var(--soft);font-weight:700;color:var(--navy)}
 tr.g td{background:#FAFCFE;font-weight:700;color:var(--navy)}
 .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--soft);color:var(--navy);white-space:nowrap}
 .tag.inc{background:#E6F6EE;color:var(--green)}.tag.per{background:#FFF4E0;color:#9A6200}
@@ -121,13 +124,14 @@ function reload(){fetch(API+'?t='+tok,{cache:'no-store',headers:curPin?{'x-pin':
 
 function home(){
   var ps=D.projects,main=D.currency,same=ps.filter(function(p){return p.currency===main});
-  var rec=0,sp=0,rem=0,hasC=false;
-  same.forEach(function(p){rec+=Number(p.received_from_client);sp+=Number(p.spent);if(p.remaining_on_client!=null){hasC=true;rem+=Number(p.remaining_on_client)}});
-  var d=rec-sp;
+  var rec=0,sp=0,rem=0,hasC=false,fee=0,hasF=false;
+  same.forEach(function(p){rec+=Number(p.received_from_client);sp+=Number(p.spent);if(p.remaining_on_client!=null){hasC=true;rem+=Number(p.remaining_on_client)}if(p.supervision_fee!=null){hasF=true;fee+=Number(p.supervision_fee)}});
+  var d=rec-sp-fee;
   view.appendChild(el('div',{cls:'cards'},[
     card('استلمت من العملاء',fmt(rec),cur(main)),
     card('صرفت على الشغل',fmt(sp),cur(main)),
-    card(d>=0?'معاك من فلوس العملاء':'صرفت من جيبك',fmt(Math.abs(d)),cur(main),d>=0?'pos':'neg'),
+    hasF?card('نسبة الإشراف',fmt(fee),cur(main)):null,
+    card(d>=0?(hasF?'فاضل للعملاء معاك':'معاك من فلوس العملاء'):(hasF?'ليك عند العملاء':'صرفت من جيبك'),fmt(Math.abs(d)),hasF?'بعد المصروف والإشراف':cur(main),d>=0?'pos':'neg'),
     hasC?card('الباقي على العملاء',fmt(rem),'للمشاريع اللي ليها قيمة اتفاق'):null
   ]));
   var add=el('button',{cls:'xl',text:'+ مشروع جديد'});
@@ -137,11 +141,12 @@ function home(){
   ps.forEach(function(p){
     var b=el('button',{cls:'proj',type:'button'});
     b.appendChild(el('div',{cls:'t'},[el('span',{cls:'n',text:p.project+(p.currency!==main?' ('+cur(p.currency)+')':'')}),el('span',{cls:'c',text:p.client||''})]));
-    var dd=Number(p.received_minus_spent);
-    b.appendChild(el('div',{cls:'nums'},[
+    var hf=p.supervision_fee!=null,dd=hf?Number(p.client_balance_after_supervision):Number(p.received_minus_spent);
+    b.appendChild(el('div',{cls:'nums'+(hf?' four':'')},[
       el('div',{},[el('div',{cls:'k',text:'استلمت'}),el('div',{cls:'v',text:fmt(p.received_from_client)})]),
       el('div',{},[el('div',{cls:'k',text:'صرفت'}),el('div',{cls:'v',text:fmt(p.spent)})]),
-      el('div',{},[el('div',{cls:'k',text:dd>=0?'معاك':'من جيبك'}),el('div',{cls:'v '+(dd>=0?'pos':'neg'),text:fmt(Math.abs(dd))})])
+      hf?el('div',{},[el('div',{cls:'k',text:'إشراف '+fmt(p.supervision_pct)+'%'}),el('div',{cls:'v',text:fmt(p.supervision_fee)})]):null,
+      el('div',{},[el('div',{cls:'k',text:hf?(dd>=0?'فاضل للعميل معاك':'ليك عند العميل'):(dd>=0?'معاك':'من جيبك')}),el('div',{cls:'v '+(dd>=0?'pos':'neg'),text:fmt(Math.abs(dd))})])
     ]));
     if(p.contract_value!=null){
       var pct=Math.max(0,Math.min(100,Number(p.contract_value)>0?Number(p.received_from_client)/Number(p.contract_value)*100:0));
@@ -176,17 +181,23 @@ function detail(p){
     cards.push(card(r>=0?'الباقي على العميل':'العميل دافع زيادة',fmt(Math.abs(r)),c,r>0?'':'pos'));
   }else cards.push(card('استلمت من العميل',fmt(p.received_from_client),c));
   cards.push(card('صرفت على الشغل',fmt(p.spent),c));
-  cards.push(card(dd>=0?'معاك من فلوس العميل':'صرفت من جيبك',fmt(Math.abs(dd)),c,dd>=0?'pos':'neg'));
+  if(p.supervision_fee!=null){
+    var bal=Number(p.client_balance_after_supervision);
+    cards.push(card('نسبة الإشراف '+fmt(p.supervision_pct)+'%',fmt(p.supervision_fee),'من اللي اتصرف'));
+    cards.push(card('المصروف + الإشراف',fmt(p.spent_plus_supervision),c));
+    cards.push(card(bal>=0?'فاضل للعميل معاك':'ليك عند العميل',fmt(Math.abs(bal)),'المستلم ناقص المصروف والإشراف',bal>=0?'pos':'neg'));
+  }else cards.push(card(dd>=0?'معاك من فلوس العميل':'صرفت من جيبك',fmt(Math.abs(dd)),c,dd>=0?'pos':'neg'));
   if(p.contract_value!=null)cards.push(card('الاتفاق ناقص اللي اتصرف',fmt(Number(p.contract_value)-Number(p.spent)),'لحد دلوقتي',Number(p.contract_value)-Number(p.spent)>=0?'pos':'neg'));
   view.appendChild(el('div',{cls:'cards'},cards));
 
   if(p.currency===main){
     var cv=el('input',{type:'text',inputmode:'decimal',placeholder:'مثلاً 250000',value:p.contract_value!=null?String(p.contract_value):''});
     var cn=el('input',{type:'text',maxlength:'80',placeholder:'اسم صاحب الشقة',value:p.client||''});
+    var fp=el('input',{type:'text',inputmode:'decimal',placeholder:'مثلاً 7',value:p.supervision_pct!=null?String(p.supervision_pct):''});
     var ok=el('button',{cls:'xl',type:'submit',text:'حفظ'});
-    var f=el('form',{cls:'form'},[el('label',{},[document.createTextNode('قيمة الاتفاق مع العميل ('+c+')'),cv]),el('label',{},[document.createTextNode('صاحب الشقة'),cn]),formErr?el('div',{cls:'err',text:formErr}):null,el('div',{cls:'acts'},[ok])]);
-    f.onsubmit=function(ev){ev.preventDefault();var v=digits(cv.value);ok.disabled=true;post({op:'contract',project:p.project,contract:v===''?null:Number(v),client:cn.value},function(){reload()})};
-    view.appendChild(el('div',{cls:'box'},[el('h2',{text:'الاتفاق'}),f]));
+    var f=el('form',{cls:'form'},[el('label',{},[document.createTextNode('قيمة الاتفاق مع العميل ('+c+') – لو فيه'),cv]),el('label',{},[document.createTextNode('نسبة الإشراف % من المصروف'),fp]),el('label',{},[document.createTextNode('صاحب الشقة'),cn]),formErr?el('div',{cls:'err',text:formErr}):null,el('div',{cls:'acts'},[ok])]);
+    f.onsubmit=function(ev){ev.preventDefault();var v=digits(cv.value),fv=digits(fp.value);ok.disabled=true;post({op:'contract',project:p.project,contract:v===''?null:Number(v),fee_pct:fv===''?0:Number(fv),client:cn.value},function(){reload()})};
+    view.appendChild(el('div',{cls:'box'},[el('h2',{text:'الاتفاق ونسبة الإشراف'}),f]));
   }
 
   var items=p.spent_by_item||{},groups=D.groups||{},byG={},order=[];
@@ -196,6 +207,13 @@ function detail(p){
     tb.appendChild(el('tr',{cls:'g'},[el('td',{text:g}),el('td',{cls:'n',text:fmt(sum(byG[g]))})]));
     byG[g].sort(function(a,b){return b[1]-a[1]}).forEach(function(x){tb.appendChild(el('tr',{},[el('td',{text:x[0]}),el('td',{cls:'n',text:fmt(x[1])})]))});
   });
+  if(order.length){
+    tb.appendChild(el('tr',{cls:'tot'},[el('td',{text:'إجمالي المصروف'}),el('td',{cls:'n',text:fmt(p.spent)})]));
+    if(p.supervision_fee!=null){
+      tb.appendChild(el('tr',{},[el('td',{text:'نسبة الإشراف '+fmt(p.supervision_pct)+'%'}),el('td',{cls:'n',text:fmt(p.supervision_fee)})]));
+      tb.appendChild(el('tr',{cls:'tot'},[el('td',{text:'الإجمالي بالإشراف'}),el('td',{cls:'n',text:fmt(p.spent_plus_supervision)})]));
+    }
+  }
   view.appendChild(el('div',{cls:'box'},[el('h2',{text:'المصروف حسب البند'}),order.length?el('div',{cls:'scroll'},[el('table',{},[el('thead',{},[el('tr',{},[el('th',{text:'البند'}),el('th',{cls:'n',text:c})])]),tb])]):el('div',{cls:'empty',text:'لسه مفيش مصروفات على المشروع ده.'})]));
 
   var adv=p.running_accounts_net_given||{},an=Object.keys(adv).filter(function(k){return Number(adv[k])!==0});
@@ -209,10 +227,11 @@ function detail(p){
   rows.forEach(function(e){
     var inc=e.kind==='income',per=e.kind==='person';
     var tag=el('span',{cls:'tag'+(inc?' inc':per?' per':''),text:inc?'دفعة':per?(e.direction==='gave'?'اديت':'استلمت'):'مصروف'});
-    eb.appendChild(el('tr',{},[el('td',{cls:'d',text:e.entry_date}),el('td',{},[tag]),el('td',{text:per?(e.person||''):(e.category||'')}),el('td',{text:e.note||''}),el('td',{cls:'n'+(inc?' pos':''),text:fmt(e.amount)})]));
+    eb.appendChild(el('tr',{},[el('td',{cls:'d',text:sd(e.entry_date)}),el('td',{},[tag]),el('td',{text:per?(e.person||''):(e.category||'')}),el('td',{text:e.note||''}),el('td',{cls:'n'+(inc?' pos':''),text:fmt(e.amount)})]));
   });
   view.appendChild(el('div',{cls:'box'},[el('h2',{text:'الحركات ('+rows.length+')'}),rows.length?el('div',{cls:'scroll'},[el('table',{},[el('thead',{},[el('tr',{},[el('th',{text:'التاريخ'}),el('th',{text:'النوع'}),el('th',{text:'البند'}),el('th',{text:'البيان'}),el('th',{cls:'n',text:c})])]),eb])]):el('div',{cls:'empty',text:'لسه مفيش حركات. ابعت الحركة على واتساب باشكاتب واكتب اسم المشروع.'})]));
 }
+function sd(d){d=String(d||'');var y=d.slice(0,4);return d.slice(8,10)+'/'+d.slice(5,7)+(y&&y!==String(D.today||'').slice(0,4)?'/'+y:'')}
 function sum(a){return a.reduce(function(s,x){return s+x[1]},0)}
 
 function render(){
