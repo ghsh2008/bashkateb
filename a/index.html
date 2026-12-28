@@ -239,7 +239,8 @@ function home(a){
   row('إجمالي الإيراد',egp(p.sales),'tot'),
   row('تكلفة الدقيق اللي اتخبز','− '+egp(p.flour_cost)),
   p.shortage?row(p.shortage>0?'عجز الدقيق في الجرد':'زيادة الدقيق في الجرد',(p.shortage>0?'− ':'+ ')+egp(Math.abs(p.shortage))):null,
-  row('المصاريف','− '+egp(p.expenses)),row('الصافي',egp(p.net),'tot')]);
+  row('المصاريف','− '+egp(p.expenses)),row('الصافي',egp(p.net),'tot'),
+  p.draws?row('مسحوبات شخصية','− '+egp(p.draws)):null,p.draws?row('الباقي بعد المسحوبات',egp(p.after_draws),'tot'):null]);
  var g=el('div',{cls:'grid2'},[
   el('div',{cls:'card'},[el('div',{cls:'lbl',text:'ربح الشوال'}),el('div',{cls:'mid',text:p.per_sack==null?'—':egp(p.per_sack)})]),
   el('div',{cls:'card'},[el('div',{cls:'lbl',text:'شوالات اتخبزت'}),el('div',{cls:'mid',text:sk(f.used_sacks)})])]);
@@ -305,17 +306,20 @@ function cash(a){
  var by=el('div',{cls:'card'},[el('h2',{text:'مصاريف '+mname(D.month)})]);
  if(c.by_category.length){c.by_category.forEach(function(x){by.appendChild(row(x.category,n(x.amount,0)))});by.appendChild(row('الإجمالي',egp(c.expenses),'tot'))}else by.appendChild(el('div',{cls:'empty',text:'مفيش مصاريف متسجلة.'}));
  if(c.income)by.appendChild(row('إيراد تاني',egp(c.income)));
+ var dw=null;
+ if(c.draws){dw=el('div',{cls:'card'},[el('h2',{text:'مسحوبات شخصية في '+mname(D.month)})]);(c.draw_by||[]).forEach(function(x){dw.appendChild(row(x.who,n(x.amount,0)))});dw.appendChild(row('الإجمالي',egp(c.draws),'tot'));dw.appendChild(el('div',{cls:'lbl',text:'مش محسوبة في المصاريف ولا بتنزل من ربح المخبز.'}))}
  var acts=el('div',{cls:'acts'},[
   el('button',{cls:'btn',text:'مصروف جديد',onclick:function(){form('مصروف جديد','',[['category','البند','cat'],['amount','المبلغ بالجنيه','dec'],['date','التاريخ','date'],['note','ملاحظة','text']],function(v){v.kind='expense';return ['cash_add',v]})}}),
-  el('button',{cls:'btn line',text:'إيراد تاني',onclick:function(){form('إيراد تاني','أي فلوس دخلت غير العيش والوزارة (بيع ردة مثلاً).',[['amount','المبلغ بالجنيه','dec'],['date','التاريخ','date'],['note','عن إيه','text']],function(v){v.kind='income';v.category='إيراد';return ['cash_add',v]})}})]);
- var rows=c.rows.map(function(x){return el('tr',{},[td(dm(x.move_date)),td(x.kind==='income'?'إيراد':(x.category||'أخرى')),td((x.kind==='income'?'+ ':'')+egp(x.amount),1),td(x.note||'',0,'w'),el('td',{cls:'v'},[canVoid(x)&&!x.close_id?vbtn('cash',x.id):null])])});
+  el('button',{cls:'btn line',text:'إيراد تاني',onclick:function(){form('إيراد تاني','أي فلوس دخلت غير العيش والوزارة (بيع ردة مثلاً).',[['amount','المبلغ بالجنيه','dec'],['date','التاريخ','date'],['note','عن إيه','text']],function(v){v.kind='income';v.category='إيراد';return ['cash_add',v]})}}),
+  el('button',{cls:'btn line',text:'مسحوبات شخصية',onclick:function(){var w=((D.dayclose||NODC).tpl.draw||[])[0];form('مسحوبات شخصية','فلوس اتاخدت من المخبز لصاحبه أو ولاده. مش مصروف على المخبز.',[['amount','المبلغ بالجنيه','dec'],['category','مين اللي سحب','text'],['date','التاريخ','date'],['note','ملاحظة','text']],function(v){v.kind='draw';if(!v.category)v.category='مسحوبات شخصية';return ['cash_add',v]},w&&w!=='مسحوبات شخصية'?{category:w}:null)}})]);
+ var rows=c.rows.map(function(x){return el('tr',{},[td(dm(x.move_date)),td(x.kind==='income'?'إيراد':x.kind==='draw'?'مسحوبات: '+(x.category||''):(x.category||'أخرى')),td((x.kind==='income'?'+ ':'')+egp(x.amount),1),td(x.note||'',0,'w'),el('td',{cls:'v'},[canVoid(x)&&!x.close_id?vbtn('cash',x.id):null])])});
  var list=el('div',{cls:'card'},[el('h2',{text:'الحركات'}),tbl([['اليوم'],['البند'],['المبلغ',1],['ملاحظة'],['']],rows,'مفيش حركات الشهر ده.')]);
- var left=el('div',{},[acts,by]);left.style.cssText='display:flex;flex-direction:column;gap:12px';
+ var left=el('div',{},[acts,by,dw]);left.style.cssText='display:flex;flex-direction:column;gap:12px';
  a.appendChild(el('div',{cls:'cols'},[left,list]));
 }
 
 // ---- «قفل اليوم»: the bakery's end-of-day sheet. The owner names his own lines; the sheet adds up and shows what is missing. ----
-var NODC={tpl:{unit:0,dist:[],exp:[],inc:[],mach:[],extra:[]},rows:[],days:0,shortage:0,surplus:0,last:null};
+var NODC={tpl:{unit:0,dist:[],exp:[],draw:[],inc:[],mach:[],extra:[]},rows:[],days:0,shortage:0,surplus:0,last:null};
 function lv(v){return n(v,0)+' رغيف'}
 function shortTxt(c){return c.shortage>0?'عجز '+egp(c.shortage):c.shortage<0?'زيادة '+egp(-c.shortage):'مظبوط'}
 function closeView(a){
@@ -330,7 +334,7 @@ function closeView(a){
  if(!dc.tpl.custom&&isOwner())a.appendChild(el('button',{cls:'note warn',onclick:tplForm},[el('b',{text:'سمّي بنود القفل زي دفترك'}),el('span',{text:'البنود الموجودة مبدئية. اضغط واكتب بنودك إنت: التوزيع، المصاريف، والفلوس اللي بتدخل.'})]));
  var rows=dc.rows.map(function(x){var c=x.calc,d=x.data||{};
   return el('tr',{},[td(dm(x.close_date)),td(d.total!=null?lv(d.total):'—',1),td(shortTxt(c),1,c.shortage>0?'neg':''),
-   td('مصاريف '+egp(c.exp_sum)+' · دخل '+egp(c.inc_sum)+(c.dist_diff?' · فرق التوزيع '+lv(c.dist_diff):'')+(c.balance!=null?' · رصيد '+lv(c.balance):'')+(x.note?' · '+x.note:''),0,'w'),
+   td('مصاريف '+egp(c.exp_sum)+(c.draw_sum?' · مسحوبات '+egp(c.draw_sum):'')+' · دخل '+egp(c.inc_sum)+(c.dist_diff?' · فرق التوزيع '+lv(c.dist_diff):'')+(c.balance!=null?' · رصيد '+lv(c.balance):'')+(x.note?' · '+x.note:''),0,'w'),
    el('td',{cls:'v'},[el('button',{cls:'lk',text:'عرض',onclick:function(){closeShow(x)}}),canVoid(x)?el('button',{cls:'lk',text:'تعديل',onclick:function(){closeForm(x)}}):null,canVoid(x)?vbtn('close',x.id):null])]);
  });
  a.appendChild(el('div',{cls:'card'},[el('h2',{text:'قفل الأيام في '+mname(D.month)}),tbl([['اليوم'],['أرغفة اليوم',1],['العجز',1],['التفاصيل'],['']],rows,'لسه مفيش يوم متقفل الشهر ده. اضغط «قفل يوم».')]));
@@ -341,10 +345,11 @@ function closeShow(x){
  if(d.total!=null)k.push(row(d.count!=null&&d.unit?'عدد البلاغ '+n(d.count,0)+' × '+n(d.unit,0):'أرغفة اليوم',lv(d.total)));
  grp('توزيع الأرغفة',d.dist,lv,['المجموع'+(c.dist_diff?' (فرق '+n(c.dist_diff,0)+')':''),lv(c.dist_sum)]);
  grp('المصاريف',d.exp,egp,['إجمالي المصاريف',egp(c.exp_sum)]);
+ grp('مسحوبات شخصية',d.draw,egp,['إجمالي المسحوبات',egp(c.draw_sum||0)]);
  if(d.hand!=null)k.push(row('النقدية الموجودة',egp(d.hand)));
- k.push(row('المصاريف + النقدية',egp(c.accounted),'tot'));
+ k.push(row(c.draw_sum?'المصاريف + المسحوبات + النقدية':'المصاريف + النقدية',egp(c.accounted),'tot'));
  grp('الفلوس اللي دخلت',d.inc,egp,['إجمالي الدخل',egp(c.inc_sum)]);
- k.push(row(c.shortage<0?'زيادة':'عجز',egp(Math.abs(c.shortage)),'tot'));
+ k.push(row(c.shortage<0?'زيادة':'عجز',c.shortage===0?'مظبوط ✓':egp(Math.abs(c.shortage)),'tot'));
  grp('عدد الأرغفة',d.mach,lv,['المنصرف',lv(c.loaves_out)]);
  if(c.balance!=null){k.push(el('h4',{text:'رصيد الأرغفة'}));k.push(row('رصيد',lv(d.open||0)));k.push(row('وارد',lv(d['in']||0)));k.push(row('منصرف',lv(c.loaves_out)));k.push(row('باقي',lv(c.balance),'tot'))}
  if(d.extra&&d.extra.length){k.push(el('h4',{text:'بنود تانية'}));d.extra.forEach(function(i){k.push(row(i.l,i.v))})}
@@ -368,11 +373,12 @@ function closeForm(x){
  var dup=el('div',{cls:'lbl'});
  function chk(){var has=dc.rows.some(function(r){return r.close_date===date.value&&(!x||r.id!==x.id)});dup.textContent=has?'اليوم ده متقفل قبل كده. الحفظ هيبدّل القفل القديم.':''}
  date.onchange=chk;
- var sTot=line(),sDist=line(),sExp=line(),sAcc=line(),sInc=line(),sShort=line(),sOut=line(),sBal=line();
+ var sTot=line(),sDist=line(),sExp=line(),sDraw=line(),sAcc=line(),sInc=line(),sShort=line(),sOut=line(),sBal=line();
  var top=el('div',{cls:'sec'},[el('h4',{text:'أرغفة اليوم'}),T.unit>0?one('count','عدد البلاغ',old.count):one('total','إجمالي أرغفة اليوم',old.total),T.unit>0?sTot:null]);
  var gDist=group('dist','توزيع الأرغفة',false,'الأرغفة راحت فين. المجموع لازم يساوي أرغفة اليوم.');gDist.appendChild(sDist);
  var gExp=group('exp','المصاريف',true,'بتتسجل في مصاريف الشهر لوحدها، ما تكتبهاش تاني في «المصاريف».');gExp.appendChild(sExp);
- gExp.appendChild(one('hand','النقدية الموجودة',old.hand,true));gExp.appendChild(sAcc);
+ var hasDraw=labels('draw').length>0,gDraw=hasDraw?group('draw','مسحوبات شخصية',true,'اللي اتاخد من الدرج لصاحب المخبز أو ولاده. مش مصروف على المخبز، وبيتحسب في العجز.'):null;if(gDraw)gDraw.appendChild(sDraw);
+ var gHand=el('div',{cls:'sec'},[one('hand','النقدية الموجودة',old.hand,true),sAcc]);
  var gInc=group('inc','الفلوس اللي دخلت',true);gInc.appendChild(sInc);gInc.appendChild(sShort);
  var gMach=group('mach','عدد الأرغفة',false);gMach.appendChild(sOut);
  var defOpen=old.open!=null?old.open:(!x&&dc.last&&dc.last.balance!=null?dc.last.balance:null);
@@ -381,12 +387,13 @@ function closeForm(x){
  var note=el('input',{type:'text',id:'c_note',maxlength:'200',autocomplete:'off'});if(x&&x.note)note.value=x.note;
  function total(){if(T.unit>0){var c=val(ins.count);return c==null||isNaN(c)?c:c*T.unit}return val(ins.total)}
  function calc(){
-  var t=total(),ds=sumOf('dist'),ex=sumOf('exp'),ic=sumOf('inc'),ou=sumOf('mach'),h=val(ins.hand),o=val(ins.open),w=val(ins['in']);
+  var t=total(),ds=sumOf('dist'),ex=sumOf('exp'),dr=hasDraw?sumOf('draw'):0,ic=sumOf('inc'),ou=sumOf('mach'),h=val(ins.hand),o=val(ins.open),w=val(ins['in']);
   if(T.unit>0)setL(sTot,'× '+n(T.unit,0)+' رغيف',t==null||isNaN(t)?'—':lv(t));
   var df=t==null||isNaN(t)||isNaN(ds)?null:t-ds;
   setL(sDist,'المجموع '+(isNaN(ds)?'—':lv(ds)),df==null?'':df===0?'مطابق ✓':'الفرق '+n(df,0)+' رغيف',df==null?'':df===0?'ok':'bad');
   setL(sExp,'إجمالي المصاريف',isNaN(ex)?'—':egp(ex));
-  var acc=isNaN(ex)||isNaN(h)?NaN:ex+(h||0);setL(sAcc,'المصاريف + النقدية',isNaN(acc)?'—':egp(acc));
+  if(hasDraw)setL(sDraw,'إجمالي المسحوبات',isNaN(dr)?'—':egp(dr));
+  var acc=isNaN(ex)||isNaN(dr)||isNaN(h)?NaN:ex+dr+(h||0);setL(sAcc,hasDraw?'المصاريف + المسحوبات + النقدية':'المصاريف + النقدية',isNaN(acc)?'—':egp(acc));
   setL(sInc,'إجمالي الدخل',isNaN(ic)?'—':egp(ic));
   var sh=isNaN(ic)||isNaN(acc)?NaN:Math.round((ic-acc)*100)/100;
   setL(sShort,isNaN(sh)?'العجز':sh<0?'زيادة':sh>0?'عجز':'العجز',isNaN(sh)?'—':sh===0?'مظبوط ✓':egp(Math.abs(sh)),isNaN(sh)?'':sh>0?'bad':'ok');
@@ -394,12 +401,12 @@ function closeForm(x){
   setL(sBal,'باقي',isNaN(ou)||isNaN(o)||isNaN(w)?'—':lv((o||0)+(w||0)-ou));
  }
  var ok=el('button',{cls:'btn',type:'submit',text:'حفظ القفل'});
- var fm=el('form',{},[el('div',{cls:'f'},[el('label',{'for':'c_date',text:'اليوم'}),date,dup]),top,gDist,gExp,gInc,gMach,gBal,gExtra,el('div',{cls:'f'},[el('label',{'for':'c_note',text:'ملاحظة'}),note]),err,el('div',{cls:'acts'},[ok,el('button',{cls:'btn line',type:'button',text:'إلغاء',onclick:function(){ov.remove()}})])]);
+ var fm=el('form',{},[el('div',{cls:'f'},[el('label',{'for':'c_date',text:'اليوم'}),date,dup]),top,gDist,gExp,gDraw,gHand,gInc,gMach,gBal,gExtra,el('div',{cls:'f'},[el('label',{'for':'c_note',text:'ملاحظة'}),note]),err,el('div',{cls:'acts'},[ok,el('button',{cls:'btn line',type:'button',text:'إلغاء',onclick:function(){ov.remove()}})])]);
  fm.style.cssText='display:flex;flex-direction:column;gap:12px';
  var ov=sheet(x?'تعديل قفل '+dm(x.close_date):'قفل يوم','اكتب أرقام اليوم زي الدفتر. اللي مش عندك سيبه فاضي.',[fm]);
  chk();calc();
  fm.onsubmit=function(e){e.preventDefault();var v={date:date.value||D.today,client_uid:uid()},bad=null,any=false;
-  ['dist','exp','inc','mach'].forEach(function(g){v[g]=[];lists[g].forEach(function(p){var z=val(p[1]);if(z==null)return;if(isNaN(z)||((g==='dist'||g==='mach')&&Math.floor(z)!==z)){bad=bad||p;return}v[g].push({l:p[0],v:z});any=true})});
+  ['dist','exp','draw','inc','mach'].forEach(function(g){v[g]=[];(lists[g]||[]).forEach(function(p){var z=val(p[1]);if(z==null)return;if(isNaN(z)||((g==='dist'||g==='mach')&&Math.floor(z)!==z)){bad=bad||p;return}v[g].push({l:p[0],v:z});any=true})});
   v.extra=[];if(lists.extra)lists.extra.forEach(function(p){var t=p[1].value.trim();if(t)v.extra.push({l:p[0],v:t})});
   for(var k in ins){var z=val(ins[k]);if(z==null)continue;if(isNaN(z)){bad=bad||[k,ins[k]];continue}v[k]=z;any=true}
   if(bad){err.textContent='الرقم مش مظبوط.';bad[1].focus();return}
@@ -411,7 +418,7 @@ function closeForm(x){
 }
 function tplForm(){
  var T=(D.dayclose||NODC).tpl,err=el('div',{cls:'ferr'}),ta={};
- var G=[['dist','توزيع الأرغفة','الأرغفة بتروح فين: البلاغ، هوالك، مطاعم…'],['exp','المصاريف اليومية','مصنعية، خميرة…'],['inc','الفلوس اللي بتدخل','كل مصدر فلوس في سطر.'],['mach','عدد الأرغفة','لو عندك أكتر من ماكينة، كل واحدة في سطر.'],['extra','بنود تانية','أي خانة في دفترك بتتكتب من غير حساب.']];
+ var G=[['dist','توزيع الأرغفة','الأرغفة بتروح فين: البلاغ، هوالك، مطاعم…'],['exp','المصاريف اليومية','مصنعية، خميرة…'],['draw','المسحوبات الشخصية','اسم كل واحد بيسحب من الدرج: صاحب المخبز، ولاده…'],['inc','الفلوس اللي بتدخل','كل مصدر فلوس في سطر.'],['mach','عدد الأرغفة','لو عندك أكتر من ماكينة، كل واحدة في سطر.'],['extra','بنود تانية','أي خانة في دفترك بتتكتب من غير حساب.']];
  var unit=el('input',{type:'text',inputmode:'numeric',id:'t_unit',autocomplete:'off',dir:'ltr'});if(T.unit>0)unit.value=T.unit;
  var kids=[el('div',{cls:'f'},[el('label',{'for':'t_unit',text:'البلاغ الواحد كام رغيف'}),unit,el('small',{text:'لو بتكتب عدد البلاغ والبرنامج يضربه. سيبها فاضية لو بتكتب إجمالي الأرغفة على طول.'})])];
  G.forEach(function(g){var t=el('textarea',{id:'t_'+g[0],rows:String(Math.max(3,(T[g[0]]||[]).length+1))});t.value=(T[g[0]]||[]).join('\n');ta[g[0]]=t;kids.push(el('div',{cls:'f'},[el('label',{'for':'t_'+g[0],text:g[1]}),t,el('small',{text:g[2]+' كل بند في سطر.'})]))});
@@ -468,7 +475,7 @@ function form(title,text,fields,build,init){
  };
  var first=fm.querySelector('input,select');if(first)first.focus();
 }
-var ERR={'from close':'المصروف ده جاي من قفل اليوم. عدّله من «القفل».','empty':'اكتب رقم واحد على الأقل.','bad number':'فيه رقم مش مظبوط.','bad unit':'عدد أرغفة البلاغ مش مظبوط.','bad sacks':'عدد الشوالات مش مظبوط.','bad price':'سعر الشوال مش مظبوط.','bad loaves':'عدد الأرغفة مش مظبوط.','bad amount':'المبلغ مش مظبوط.','not allowed':'الحركة دي لصاحب المخبز بس.','not found':'الحركة مش موجودة.'};
+var ERR={'from close':'الحركة دي جاية من قفل اليوم. عدّلها من «القفل».','empty':'اكتب رقم واحد على الأقل.','bad number':'فيه رقم مش مظبوط.','bad unit':'عدد أرغفة البلاغ مش مظبوط.','bad sacks':'عدد الشوالات مش مظبوط.','bad price':'سعر الشوال مش مظبوط.','bad loaves':'عدد الأرغفة مش مظبوط.','bad amount':'المبلغ مش مظبوط.','not allowed':'الحركة دي لصاحب المخبز بس.','not found':'الحركة مش موجودة.'};
 function post(op,data,okText,done,bad){
  if(BUSY)return;BUSY=true;
  call('POST',{t:tok,op:op,data:data,m:MONTH}).then(function(j){BUSY=false;
