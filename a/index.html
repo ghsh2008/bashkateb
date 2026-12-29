@@ -301,6 +301,8 @@ function ministry(a){
 }
 
 var CATS=['عمال ويوميات','سولار أو غاز','خميرة وملح','كهربا ومياه','صيانة','إيجار','نقل','أخرى'];
+// the bakery's own expense heads (the ones it named for the day sheet) come first in «مصروف جديد», then the general ones
+function cats(){var own=((D.dayclose||{}).tpl||{}).exp||[];return own.concat(CATS.filter(function(c){return own.indexOf(c)<0}))}
 function cash(a){
  var c=D.cash;
  var by=el('div',{cls:'card'},[el('h2',{text:'مصاريف '+mname(D.month)})]);
@@ -452,7 +454,7 @@ function form(title,text,fields,build,init){
  fields.forEach(function(f,i){
   var id='f_'+f[0],inp;
   if(f[2]==='date')inp=el('input',{type:'date',id:id,value:D.today,max:D.today});
-  else if(f[2]==='cat'){inp=el('select',{id:id});CATS.forEach(function(c){inp.appendChild(el('option',{value:c,text:c}))})}
+  else if(f[2]==='cat'){inp=el('select',{id:id});cats().forEach(function(c){inp.appendChild(el('option',{value:c,text:c}))})}
   else if(f[2]==='text')inp=el('input',{type:'text',id:id,maxlength:'200',autocomplete:'off'});
   else inp=el('input',{type:'text',inputmode:f[2]==='int'?'numeric':'decimal',id:id,autocomplete:'off',dir:'ltr'});
   if(init&&init[f[0]]!=null)inp.value=init[f[0]];
