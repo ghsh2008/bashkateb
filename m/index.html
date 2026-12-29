@@ -402,6 +402,12 @@ function vStock(m){
     L.appendChild(el('div',{cls:'scroll'},[tb]))});
   if(!any)L=el('div',{cls:'list'},[el('div',{cls:'it'},[el('span',{cls:'mut',text:cur==='all'?'لسه مفيش أصناف. ضيفها من الإعدادات.':'المخزن ده فاضي.'})])]);
   c.appendChild(L);m.appendChild(c);
+  // price list (retail / wholesale per unit), only for clients whose items carry selling prices
+  var pr=D.items.filter(function(i){return i.active&&(i.price_retail!=null||i.price_wholesale!=null)});
+  if(cur==='all'&&pr.length){var cp=card('قائمة الأسعار ('+fmt(pr.length)+' صنف)');var tp=el('table',{cls:'stk'});
+    tp.appendChild(el('thead',{},[el('tr',{},[el('th',{text:'الصنف'}),el('th',{cls:'n',text:'قطاعي'}),el('th',{cls:'n',text:'جملة'}),el('th',{text:'الوحدة'})])]));var bp=el('tbody');tp.appendChild(bp);
+    pr.slice().sort(function(x,y){return String(x.name).localeCompare(String(y.name),'ar')}).forEach(function(i){bp.appendChild(el('tr',{},[el('td',{style:'white-space:nowrap;font-weight:500',text:i.name}),el('td',{cls:'n',text:i.price_retail!=null?fmt(Number(i.price_retail)):'–'}),el('td',{cls:'n',text:i.price_wholesale!=null?fmt(Number(i.price_wholesale)):'–'}),el('td',{cls:'mut',text:i.unit})]))});
+    cp.appendChild(el('div',{cls:'scroll'},[tp]));cp.appendChild(el('div',{cls:'mut',style:'padding:8px 13px;font-size:12.5px',text:'السعر للوحدة. لتغيير سعر أو إضافة صنف ابعت على الواتساب.'}));m.appendChild(cp)}
   if(cur!=='all'){var c2=card('حركة المخزن ده');c2.appendChild(recent(30,function(e){return e.k==='doc'&&(e.o.location_id===Number(cur)||e.o.to_location_id===Number(cur)||e.o.lines.some(function(l){return l.location_id===Number(cur)}))}));m.appendChild(c2)}
   m.appendChild(el('button',{cls:'btn o np',text:'طباعة الجرد',onclick:function(){window.print()}}));
 }
