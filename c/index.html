@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>العربيات السياحي – باشكاتب</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+:root{--navy:#0A2D6B;--teal:#00C7D6;--ink:#1F2B3A;--mut:#5B6B85;--line:#E1E8F0;--soft:#F2F9FE;--red:#C0392B;--green:#0E8A5F;--f:'IBM Plex Sans Arabic',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:var(--f);color:var(--ink);background:#F7FAFD;font-size:15px;line-height:1.6}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--navy);font-size:20px}
+.brand img{height:30px}
+button,select,input{font-family:var(--f)}
+button{cursor:pointer}
+.xl{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px}
+.xl:disabled{opacity:.5}
+.gh{background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px}
+.del{background:none;border:0;color:var(--red);font-size:13px;padding:4px 6px}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:22px;color:var(--navy)}
+.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+nav button{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;color:var(--mut);white-space:nowrap}
+nav button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card .k{color:var(--mut);font-size:13px}
+.v{font-weight:700;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.card .v{font-size:20px;color:var(--navy)}
+.card .s{font-size:12px;color:var(--mut)}
+.pos{color:var(--green)!important}.neg{color:var(--red)!important}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 10px}
+.row h2{font-size:16px;color:var(--navy)}
+.row select{font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.it{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.it .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.it .n{font-size:16px;font-weight:700;color:var(--navy)}
+.it .c{font-size:13px;color:var(--mut)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.nums div div{font-size:12px;color:var(--mut)}
+.nums>div{background:var(--soft);border-radius:10px;padding:7px 9px}
+.nums div .v{font-size:15px;color:var(--ink)}
+@media(max-width:520px){.nums{grid-template-columns:repeat(2,1fr)}.card .v{font-size:18px}}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:var(--soft);color:var(--navy);white-space:nowrap}
+.tag.now{background:#E6F6EE;color:var(--green)}.tag.next{background:#FFF4E0;color:#8A5600}
+.empty{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mut)}
+form{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end}
+form h2{grid-column:1/-1;font-size:16px;color:var(--navy)}
+form .full{grid-column:1/-1}
+form label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+form input,form select{font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;width:100%;color:var(--ink);background:#fff}
+.err{color:var(--red);font-weight:600;font-size:13px}
+.warn{background:#FFF4E0;color:#7A4C00;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+#msg{padding:60px 16px;text-align:center;color:var(--mut)}
+.pin{max-width:340px;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;color:var(--ink)}
+.pin p{font-size:13px;color:var(--mut)}
+.pin input[type=tel]{font-size:24px;letter-spacing:6px;text-align:center;direction:ltr}
+.pin label{flex-direction:row;align-items:center;justify-content:center}.pin input[type=checkbox]{width:auto}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand"><img src="/assets/bashkateb-mark.svg" alt=""><span>باشكاتب</span></div><button class="gh" id="ref" hidden>تحديث</button></div></header>
+<main>
+  <div id="msg">جاري التحميل…</div>
+  <div id="app" hidden><h1 id="name"></h1><div class="sub" id="sub"></div><nav id="nav"></nav><div id="view"></div></div>
+</main>
+<script>
+(function(){
+var API='https://vuqydfqlfnzfwsosbrmo.supabase.co/functions/v1/bk-rent';
+var D=null,tab='home',form=null,ferr='',warn='',pin='',month=null,busy=false;
+var $=function(i){return document.getElementById(i)},view=$('view'),msg=$('msg');
+var CATS=['بنزين','تغيير زيت','صيانة','كاوتش','غسيل','يومية سواق','كارتة وركنة','ترخيص وتأمين','قسط العربية','مخالفات','أخرى'];
+var KIND={cust_in:'استلمت من العميل',office_collect:'المكتب حصّل من العميل',office_in:'المكتب سلّمك فلوس',office_out:'دفعت عمولة للمكتب',expense:'مصروف'};
+function el(t,a,kids){var e=document.createElement(t);a=a||{};for(var k in a){if(k==='cls')e.className=a[k];else if(k==='text')e.textContent=a[k];else if(k==='on')e.onclick=a[k];else e.setAttribute(k,a[k])}(kids||[]).forEach(function(c){if(c)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
+function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
+function dig(s){return String(s).replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c)}).replace(/[^0-9.]/g,'')}
+function sd(d){return d.slice(8,10)+'/'+d.slice(5,7)+(d.slice(0,4)!==D.today.slice(0,4)?'/'+d.slice(0,4):'')}
+function addD(d,n){return new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10)}
+function sum(a,k){return a.reduce(function(s,x){return s+Number(x[k]||0)},0)}
+function by(l,id){return l.filter(function(x){return x.id===id})[0]||{name:''}}
+function daysTxt(n){return n===1?'يوم واحد':n===2?'يومين':n<=10?n+' أيام':n+' يوم'}
+var tok=new URLSearchParams(location.search).get('t')||'';
+if(!/^[a-f0-9]{24,64}$/.test(tok)){msg.textContent='الرابط ناقص. افتح الرابط اللي وصلك على الواتساب.';return}
+var PK='bkpin:'+tok.slice(0,12);
+function getPin(){try{return localStorage.getItem(PK)||''}catch(e){return ''}}
+function setPin(p){try{if(p)localStorage.setItem(PK,p);else localStorage.removeItem(PK)}catch(e){}}
+$('ref').onclick=function(){load(pin,false)};
+
+function post(op,data,ok){
+  if(busy)return;busy=true;
+  fetch(API,{method:'POST',cache:'no-store',headers:{'content-type':'application/json','x-pin':pin},body:JSON.stringify({t:tok,op:op,data:data})})
+  .then(function(r){return r.json().catch(function(){return{}})})
+  .then(function(j){busy=false;if(j.ok){form=null;ferr='';warn=(j.warnings||[]).join(' — ');load(pin,false)}else{ferr=/[\u0600-\u06FF]/.test(j.error||'')?j.error:'ما اتحفظتش. حدّث الصفحة وجرّب تاني.';fail()}})
+  .catch(function(){busy=false;ferr='مفيش اتصال، ومش متأكدين اتحفظت ولا لأ. اعمل تحديث وشوفها قبل ما تكررها.';fail()});
+}
+// the error is written in the open form, so what was typed is not lost
+function fail(){var e=view.querySelector('form .err'),b=view.querySelector('form .xl');if(b)b.disabled=false;if(e)e.textContent=ferr;else{warn=ferr;render()}}
+
+function card(k,v,s,c){return el('div',{cls:'card'},[el('div',{cls:'k',text:k}),el('div',{cls:'v'+(c?' '+c:''),text:v}),s?el('div',{cls:'s',text:s}):null])}
+function n4(a){return el('div',{cls:'nums'},a.map(function(x){return el('div',{},[el('div',{text:x[0]}),el('div',{cls:'v'+(x[2]?' '+x[2]:''),text:fmt(x[1])})])}))}
+function inM(d){return month==='all'||d.slice(0,7)===month}
+function calc(cid){
+  var b=D.bookings.filter(function(x){return inM(x.start_date)&&(cid==null||x.car_id===cid)}),e=D.moves.filter(function(x){return x.kind==='expense'&&inM(x.move_date)&&(cid==null||x.car_id===cid)});
+  var t=sum(b,'total'),c=sum(b,'commission'),x=sum(e,'amount');return{n:b.length,days:sum(b,'days'),t:t,c:c,x:x,net:t-c-x};
+}
+var MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function monthSel(){
+  var set={};set[D.today.slice(0,7)]=1;D.bookings.forEach(function(b){set[b.start_date.slice(0,7)]=1});D.moves.forEach(function(b){set[b.move_date.slice(0,7)]=1});
+  var s=el('select',{'aria-label':'الشهر'},Object.keys(set).sort().reverse().map(function(m){return el('option',{value:m,text:MN[+m.slice(5)-1]+' '+m.slice(0,4)})}).concat([el('option',{value:'all',text:'من الأول'})]));
+  s.value=month;s.onchange=function(){month=s.value;render()};return s;
+}
+function delBtn(what,id,q){return el('button',{cls:'del',type:'button',text:'إلغاء',on:function(ev){var b=ev.target;if(b.dataset.sure){b.disabled=true;post('void',{what:what,id:id})}else{b.dataset.sure=1;b.textContent=q||'متأكد؟ اضغط تاني'}}})}
+
+function bookCard(b){
+  var end=addD(b.start_date,b.days),st=b.start_date>D.today?['جاي','next']:D.today<end?['شغال دلوقتي','now']:null;
+  return el('div',{cls:'it'},[
+    el('div',{cls:'t'},[el('span',{cls:'n',text:by(D.cars,b.car_id).name+' – '+by(D.customers,b.customer_id).name}),st?el('span',{cls:'tag '+st[1],text:st[0]}):null]),
+    el('div',{cls:'c',text:'من '+sd(b.start_date)+' · '+daysTxt(b.days)+(b.office_id?' · عن طريق '+by(D.offices,b.office_id).name:'')+(b.note?' · '+b.note:'')}),
+    n4([['سعر الحجز',b.total],['عمولة المكتب',b.commission],['الصافي بعد العمولة',b.total-b.commission]]),
+    el('div',{},[delBtn('booking',b.id,'هيتلغي الحجز وفلوسه. اضغط تاني')])]);
+}
+function moveCard(m){
+  var who=[m.car_id&&by(D.cars,m.car_id).name,m.customer_id&&by(D.customers,m.customer_id).name,m.office_id&&by(D.offices,m.office_id).name].filter(Boolean).join(' / ');
+  return el('div',{cls:'it'},[el('div',{cls:'t'},[el('span',{cls:'n',text:m.kind==='expense'?m.category:KIND[m.kind]}),el('span',{cls:'v '+(m.kind==='cust_in'||m.kind==='office_in'?'pos':m.kind==='office_collect'?'':'neg'),text:fmt(m.amount)})]),
+    el('div',{cls:'c',text:sd(m.move_date)+' · '+(who||'مصروف عام')+(m.odometer!=null?' · العداد '+fmt(m.odometer):'')+(m.note?' · '+m.note:'')}),
+    el('div',{},[delBtn('move',m.id)])]);
+}
+function list(a,f,empty){if(!a.length)view.appendChild(el('div',{cls:'empty',text:empty}));a.slice(0,300).forEach(function(x){view.appendChild(f(x))});if(a.length>300)view.appendChild(el('div',{cls:'sub',text:'ظاهر آخر 300 من '+a.length}))}
+function rev(k){return function(a,b){return a[k]<b[k]?1:a[k]>b[k]?-1:b.id-a.id}}
+
+function home(){
+  var a=calc();
+  view.appendChild(el('div',{cls:'row'},[el('h2',{text:'الملخص'}),monthSel()]));
+  view.appendChild(el('div',{cls:'cards'},[card('دخل الحجوزات',fmt(a.t),a.n+' حجز · '+daysTxt(a.days)),card('عمولات المكاتب',fmt(a.c)),card('مصاريف العربيات',fmt(a.x)),card(a.net>=0?'صافي الربح':'خسارة',fmt(Math.abs(a.net)),'الدخل − العمولات − المصاريف',a.net>=0?'pos':'neg')]));
+  var cu=D.customers.reduce(function(s,p){return s+Math.max(0,p.balance)},0),ow=D.offices.reduce(function(s,p){return s+Math.max(0,p.balance)},0),of=D.offices.reduce(function(s,p){return s+Math.max(0,-p.balance)},0);
+  view.appendChild(el('div',{cls:'cards'},[card('ليك عند العملاء',fmt(cu),'لحد دلوقتي'),card('عليك للمكاتب',fmt(ow),'عمولات لسه ما اتدفعتش'),card('ليك عند المكاتب',fmt(of),'فلوس حصّلوها وما سلّموهاش')]));
+  view.appendChild(el('div',{cls:'row'},[el('h2',{text:'كل عربية لوحدها'}),el('button',{cls:'gh',text:'+ عربية',on:function(){go('car')}})]));
+  if(!D.cars.length)view.appendChild(el('div',{cls:'empty',text:'لسه مفيش عربيات. ضيف أول عربية من الزرار، أو سجّل حجز على الواتساب والعربية تتفتح لوحدها.'}));
+  D.cars.forEach(function(c){var x=calc(c.id),now=D.bookings.some(function(b){return b.car_id===c.id&&b.start_date<=D.today&&D.today<addD(b.start_date,b.days)});
+    view.appendChild(el('div',{cls:'it'},[el('div',{cls:'t'},[el('span',{cls:'n',text:c.name}),el('span',{cls:'tag '+(now?'now':''),text:now?'متأجرة':'فاضية'})]),
+      el('div',{cls:'c',text:[c.plate&&'نمرة '+c.plate,c.driver&&'السواق '+c.driver,c.daily_rate&&'اليوم بـ '+fmt(c.daily_rate),x.n+' حجز · '+daysTxt(x.days)].filter(Boolean).join(' · ')}),
+      n4([['الدخل',x.t],['العمولة',x.c],['المصاريف',x.x],['الصافي',x.net,x.net>=0?'pos':'neg']]),
+      el('button',{cls:'del',type:'button',text:'تعديل بيانات العربية',style:'color:var(--navy)',on:function(){go('car',c)}})]))});
+  var ge=D.moves.filter(function(m){return m.kind==='expense'&&!m.car_id&&inM(m.move_date)});
+  if(ge.length)view.appendChild(el('div',{cls:'sub',text:'فيه مصاريف عامة مش على عربية معينة: '+fmt(sum(ge,'amount'))+' (داخلة في الصافي الإجمالي)'}));
+}
+function people(kind){
+  var off=kind==='office',l=(off?D.offices:D.customers).slice().sort(function(a,b){return Math.abs(b.balance)-Math.abs(a.balance)}),f=off?'office_id':'customer_id';
+  if(off)view.appendChild(el('div',{cls:'acts'},[el('button',{cls:'gh',text:'+ مكتب',on:function(){go('office')}})]));
+  list(l,function(p){
+    var b=D.bookings.filter(function(x){return x[f]===p.id}),t=p.balance===0?'الحساب صفر':off?(p.balance>0?'ليه عندك':'عليه ليك'):(p.balance>0?'الباقي عليه':'دافع زيادة');
+    return el('div',{cls:'it'},[el('div',{cls:'t'},[el('span',{cls:'n',text:p.name}),el('span',{cls:'v '+(p.balance===0?'':(p.balance>0)===off?'neg':'pos'),text:fmt(Math.abs(p.balance))})]),
+      el('div',{cls:'t'},[el('span',{cls:'c',text:b.length+' حجز'+(off?' · عمولات '+fmt(sum(b,'commission'))+(p.commission_pct!=null?' · نسبته '+fmt(p.commission_pct)+'%':''):' · بإجمالي '+fmt(sum(b,'total')))}),el('span',{cls:'c',text:t})]),
+      off?el('button',{cls:'del',type:'button',text:'تعديل',style:'color:var(--navy)',on:function(){go('office',p)}}):null]);
+  },off?'لسه مفيش مكاتب.':'لسه مفيش عملاء. العميل بيتفتح لوحده مع أول حجز.');
+}
+
+function go(f,x){form={f:f,x:x||{}};ferr='';warn='';render();window.scrollTo(0,0)}
+function fld(lbl,inp){return el('label',{},[lbl,inp])}
+function inp(o){return el('input',Object.assign({type:'text'},o||{}))}
+function money(v){return inp({inputmode:'decimal',autocomplete:'off',value:v==null?'':v})}
+function sel(o,v){var s=el('select',{},o.map(function(x){return el('option',{value:x[0],text:x[1]})}));if(v!=null)s.value=v;return s}
+function opts(l,first){return (first?[['',first]]:[]).concat(l.map(function(x){return[x.id,x.name]}))}
+function dl(id,l){return el('datalist',{id:id},l.map(function(x){return el('option',{value:x.name})}))}
+function frame(title,kids,send){
+  var ok=el('button',{cls:'xl',type:'submit',text:'حفظ'}),e=el('div',{cls:'err full',role:'alert',text:ferr});
+  var f=el('form',{},[el('h2',{text:title})].concat(kids,[e,el('div',{cls:'acts full',style:'margin:0'},[ok,el('button',{cls:'gh',type:'button',text:'رجوع',on:function(){form=null;render()}})])]));
+  f.onsubmit=function(ev){ev.preventDefault();if(busy)return;e.textContent='';ok.disabled=true;send()};view.appendChild(f);
+}
+function forms(){
+  var x=form.x,f=form.f;
+  if(f==='booking'){
+    var car=inp({list:'l1',required:'',value:D.cars.length===1?D.cars[0].name:''}),cu=inp({list:'l2'}),of=inp({list:'l3'}),dt=inp({type:'date',value:D.today,required:''}),dy=money(1),to=money(),cm=money(),pd=money(),pt=sel([['us','استلمتها أنا'],['office','المكتب حصّلها']]);
+    var auto=function(){var c=D.cars.filter(function(z){return z.name===car.value.trim()})[0],o=D.offices.filter(function(z){return z.name===of.value.trim()})[0];
+      if(!to.dataset.t&&c&&c.daily_rate)to.value=c.daily_rate*(+dig(dy.value)||0)||'';if(!cm.dataset.t&&o&&o.commission_pct!=null)cm.value=Math.round((+dig(to.value)||0)*o.commission_pct)/100||''};
+    to.oninput=function(){to.dataset.t=1;auto()};cm.oninput=function(){cm.dataset.t=1};[car,of,dy].forEach(function(i){i.oninput=auto});auto();
+    frame('حجز جديد',[fld('العربية',car),fld('العميل',cu),fld('المكتب (لو جاي عن طريق مكتب)',of),fld('من يوم',dt),fld('كام يوم',dy),fld('سعر الحجز كله',to),fld('عمولة المكتب (مبلغ)',cm),fld('اتدفع كام دلوقتي',pd),fld('مين استلم المدفوع',pt),dl('l1',D.cars),dl('l2',D.customers),dl('l3',D.offices)],
+      function(){post('booking',{car:car.value,customer:cu.value,office:of.value,start_date:dt.value,days:dig(dy.value),total:dig(to.value),commission:dig(cm.value),paid:dig(pd.value),paid_to:pt.value})});
+  }else if(f==='expense'){
+    var c2=sel(opts(D.cars).concat([['g','مصروف عام (مش على عربية)']])),ca=inp({list:'l4',required:''}),am=money(),d2=inp({type:'date',value:D.today,max:D.today,required:''}),od=money(),nt=inp();
+    frame('مصروف',[fld('العربية',c2),fld('نوع المصروف',ca),fld('المبلغ',am),fld('التاريخ',d2),fld('قراية العداد (لو حابب)',od),fld('ملاحظة',nt),dl('l4',CATS.map(function(n){return{name:n}}))],
+      function(){post('move',{kind:'expense',car_id:c2.value==='g'?'':c2.value,general:c2.value==='g',category:ca.value,amount:dig(am.value),date:d2.value,odometer:dig(od.value),note:nt.value})});
+  }else if(f==='money'){
+    var kd=sel(['cust_in','office_collect','office_in','office_out'].map(function(k){return[k,KIND[k]]})),c3=sel(opts(D.customers,'اختار العميل')),o3=sel(opts(D.offices,'اختار المكتب')),a3=money(),d3=inp({type:'date',value:D.today,max:D.today,required:''}),n3=inp(),lc=fld('العميل',c3),lo=fld('المكتب',o3);
+    var sh=function(){lc.hidden=!(kd.value==='cust_in'||kd.value==='office_collect');lo.hidden=kd.value==='cust_in'};kd.onchange=sh;sh();
+    frame('فلوس',[fld('النوع',kd),lc,lo,fld('المبلغ',a3),fld('التاريخ',d3),fld('ملاحظة',n3)],function(){post('move',{kind:kd.value,customer_id:c3.value,office_id:o3.value,amount:dig(a3.value),date:d3.value,note:n3.value})});
+  }else if(f==='car'){
+    var n=inp({required:'',value:x.name||''}),p=inp({value:x.plate||''}),dr=inp({value:x.driver||''}),r=money(x.daily_rate);
+    frame(x.id?'تعديل العربية':'عربية جديدة',[fld('اسم العربية',n),fld('النمرة',p),fld('السواق',dr),fld('سعر اليوم (لو ثابت)',r)],function(){post('car',{id:x.id,name:n.value,plate:p.value,driver:dr.value,daily_rate:dig(r.value)})});
+  }else{
+    var on=inp({required:'',value:x.name||''}),ph=inp({type:'tel',value:x.phone||''}),pc=money(x.commission_pct);
+    frame(x.id?'تعديل المكتب':'مكتب جديد',[fld('اسم المكتب',on),fld('التليفون',ph),fld('نسبة العمولة % (لو ثابتة)',pc)],function(){post('party',{kind:'office',id:x.id,name:on.value,phone:ph.value,commission_pct:dig(pc.value)})});
+  }
+}
+var TABS=[['home','الرئيسية'],['book','الحجوزات'],['off','المكاتب'],['cust','العملاء'],['mon','الفلوس والمصاريف']];
+function render(){
+  view.textContent='';var nav=$('nav');nav.textContent='';
+  TABS.forEach(function(t){nav.appendChild(el('button',{cls:t[0]===tab&&!form?'on':'',text:t[1],on:function(){tab=t[0];form=null;warn='';render()}}))});
+  if(warn)view.appendChild(el('div',{cls:'warn',role:'status',text:warn}));
+  if(form)return forms();
+  view.appendChild(el('div',{cls:'acts'},[el('button',{cls:'xl',text:'+ حجز',on:function(){go('booking')}}),el('button',{cls:'gh',text:'+ مصروف',on:function(){go('expense')}}),el('button',{cls:'gh',text:'+ فلوس (عميل أو مكتب)',on:function(){go('money')}})]));
+  if(tab==='home')home();
+  else if(tab==='book')list(D.bookings.slice().sort(rev('start_date')),bookCard,'لسه مفيش حجوزات.');
+  else if(tab==='off')people('office');
+  else if(tab==='cust')people('customer');
+  else{view.appendChild(el('div',{cls:'row'},[el('h2',{text:'الحركات'}),monthSel()]));list(D.moves.filter(function(m){return inM(m.move_date)}).sort(rev('move_date')),moveCard,'مفيش حركات في الشهر ده.')}
+}
+function show(d){D=d;if(!month)month=d.today.slice(0,7);msg.textContent='';msg.hidden=true;$('app').hidden=false;$('ref').hidden=false;$('name').textContent=d.shop_name||d.name;
+  $('sub').textContent='حجوزات ومصاريف وعمولات العربيات. كل اللي بتبعته على واتساب باشكاتب بيظهر هنا.';render()}
+function ask(note){
+  $('app').hidden=true;$('ref').hidden=true;msg.hidden=false;msg.textContent='';
+  var i=el('input',{type:'tel',inputmode:'numeric',maxlength:'8',autocomplete:'off','aria-label':'كود الدخول'}),k=el('input',{type:'checkbox'});k.checked=true;
+  var f=el('form',{cls:'pin'},[el('h2',{text:'اكتب كود الدخول'}),el('p',{text:'نفس كود برنامج التوزيع.'}),i,el('label',{},[k,'افتكرني على الجهاز ده']),el('button',{cls:'xl',type:'submit',text:'دخول'}),note?el('p',{cls:'err',text:note}):null,el('p',{text:'نسيت الكود؟ اكتب «كود» على واتساب باشكاتب ويوصلك كود جديد للبرنامجين.'})]);
+  f.onsubmit=function(ev){ev.preventDefault();var p=dig(i.value);if(p.length>=4)load(p,k.checked)};msg.appendChild(f);i.focus();
+}
+function load(p,keep){
+  fetch(API+'?t='+tok,{cache:'no-store',headers:p?{'x-pin':p}:{}}).then(function(r){
+    if(r.status===401||r.status===429)return r.json().catch(function(){return{}}).then(function(j){setPin('');ask(r.status===429?'محاولات غلط كتير. استنى ربع ساعة، أو اكتب «كود» على الواتساب.':j.error==='wrong'?'الكود مش صح. باقي '+j.left+' محاولات.':'')});
+    if(r.status===404){$('app').hidden=true;msg.hidden=false;msg.textContent='الرابط ده مش شغال. كلّم فريق باشكاتب على الواتساب.';return}
+    if(!r.ok)throw 0;
+    return r.json().then(function(d){pin=p;if(keep)setPin(p);show(d)});
+  }).catch(function(){if(D){warn='مفيش اتصال بالنت. الأرقام دي آخر نسخة اتحملت.';render()}else msg.textContent='مفيش اتصال بالنت. افتح الصفحة تاني بعد شوية.'});
+}
+load(getPin(),true);
+})();
+</script>
+</body>
+</html>
