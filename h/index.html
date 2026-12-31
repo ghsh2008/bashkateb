@@ -259,7 +259,10 @@ function usageBox(){var u=D.usage;if(!u)return null;var b=el('div',{cls:'pad'});
     b.appendChild(el('div',{cls:'ug'},[el('b',{text:u.used+' من '+u.limit+' قيد'}),el('span',{cls:r>=1?'neg':r>=0.8?'warnt':'pos',text:left>0?'باقي '+left+' ('+pc+'% مستخدم)':left===0?'الباقة خلصت الشهر ده':'زيادة '+(-left)+' قيد عن الباقة'})]));
     var bar=el('div',{cls:'ubar'},[el('i',{cls:r>=1?'full':r>=0.8?'near':''})]);bar.firstChild.style.width=Math.min(100,pc)+'%';b.appendChild(bar)}
   else b.appendChild(el('div',{cls:'ug'},[el('b',{text:u.used+' قيد الشهر ده'})]));
-  b.appendChild(el('div',{cls:'un',text:(u.prev?'الشهر اللي فات: '+u.prev+' قيد. ':'')+'التحويل بين محفظتين بيتحسب قيد واحد، والدفعة المقسومة قيد واحد، والحركة الملغية مش محسوبة. العدّاد بيبدأ من جديد أول كل شهر.'}));
+  var x=u.extra;if(x&&x.bought>0){var xr=x.left/x.bought;
+    b.appendChild(el('div',{cls:'ug'},[el('b',{text:'الرصيد الإضافي: باقي '+Math.max(0,x.left)+' من '+x.bought+' قيد'}),el('span',{cls:x.left<=0?'neg':xr<=0.2?'warnt':'pos',text:x.left<0?'زيادة '+(-x.left)+' قيد عن الرصيد':'اتخصم منه '+x.used+' قيد'})]));
+    var xb=el('div',{cls:'ubar'},[el('i',{cls:x.left<=0?'full':xr<=0.2?'near':''})]);xb.firstChild.style.width=Math.max(0,Math.min(100,Math.round(xr*100)))+'%';b.appendChild(xb)}
+  b.appendChild(el('div',{cls:'un',text:(u.prev?'الشهر اللي فات: '+u.prev+' قيد. ':'')+'التحويل بين محفظتين بيتحسب قيد واحد، والدفعة المقسومة قيد واحد، والحركة الملغية مش محسوبة. العدّاد بيبدأ من جديد أول كل شهر.'+(u.extra&&u.extra.bought>0?' أي قيد فوق باقة الشهر بيتخصم من الرصيد الإضافي، والرصيد ده مالوش انتهاء طول ما الاشتراك شغال.':'')}));
   return box('استخدام الباقة – '+ymName(u.month),b)}
 function budAlerts(){var out=[];(D.budgets||[]).forEach(function(b){var bud=Number(b.amount);if(!(bud>0))return;var a=actual(b),r=a/bud;if(r>=0.8)out.push({b:b,a:a,r:r})});out.sort(function(x,y){return y.r-x.r});return out}
 function alertBox(){var al=budAlerts();if(!al.length)return null;var over=al.filter(function(x){return x.r>1}).length;
