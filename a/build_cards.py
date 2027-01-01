@@ -37,6 +37,18 @@ NOTYET=[
 ("list.slice(0,400).forEach(function(x){","if(NY)box.appendChild(el('div',{cls:'it'},[el('b',{text:fmt(list.length)+' بطاقة '+(FILTER==='notoday'?'ما صرفتش يوم '+dm(dd)+' ولسه ليها باقي':'ما صرفتش خالص في '+monName(D.month))}),el('button',{cls:'btn o np',type:'button',text:'🖨️ طباعة',style:'width:auto;margin:0;padding:6px 14px',onclick:function(){window.print()}})]));list.slice(0,CAP).forEach(function(x){",1),
 ("if(list.length>400)box.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'فيه '+(list.length-400)+' بطاقة كمان","if(list.length>CAP)box.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'فيه '+(list.length-CAP)+' بطاقة كمان",1),
 ]
+SUB=[
+# Amin only (1 Jan 2027): a bakery that sells bread by monthly subscription, not ration cards (its per_person is 0). Its customer statement is the short one:
+# name, month, total taken, what is left, then the handouts by date. No carried-over line, no flour kilos, no ration wording.
+("function statementHtml(c){var s=statementRows(c);",
+ "function SUB(){return !!D&&Number(D.per_person)===0}\nfunction d2(d){return d.slice(8,10)+'/'+d.slice(5,7)}\nfunction subSum(c,s){var tk=0;s.rows.forEach(function(x){if(x.m.kind!=='pay')tk=r2(tk+Number(x.m.loaves!=null?x.m.loaves:x.m.qty))});return{sub:r2(c.carried+c.credit+c.adjust),taken:tk,left:c.remaining}}\nfunction subLeft(n){return n<0?'زيادة '+fmt(-n)+' رغيف':fmt(n)+' رغيف'}\nfunction subHtml(c,s){var t=subSum(c,s),d=c.debt||0;return '<div class=\"doc\">'+head('كشف شهري '+esc(monName(D.month)))+'<div><b>'+esc(c.name)+'</b></div>'+'<div class=\"tot\"><span>الاشتراك</span><span>'+fmt(t.sub)+' رغيف</span></div><div class=\"tot\"><span>الإجمالي (اتصرف)</span><span>'+fmt(t.taken)+' رغيف</span></div><div class=\"tot big\"><span>المتبقي</span><span>'+esc(subLeft(t.left))+'</span></div>'+'<table><tr><th>التاريخ</th><th>العدد</th></tr>'+(s.rows.length?s.rows.map(function(x){var m=x.m;return '<tr><td>'+dmy(m.move_date)+'</td><td class=\"n\">'+esc(m.kind==='pay'?'دفع '+fmt(m.amount)+' ج':fmt(m.loaves!=null?m.loaves:m.qty)+(m.on_credit?' (آجل)':''))+'</td></tr>'}).join(''):'<tr><td colspan=\"2\">مفيش صرف الشهر ده</td></tr>')+'</table>'+(d>0.004?'<div class=\"tot big\"><span>عليه آجل</span><span>'+fmt(d)+' جنيه</span></div>':'')+FT+'</div>'}\nfunction subText(c,s){var t=subSum(c,s),d=c.debt||0;return D.name+'\\n📄 كشف شهري كامل:\\n\\nاسم: '+c.name+'\\nشهر: '+monName(D.month)+'\\n\\nالاشتراك: '+fmt(t.sub)+' رغيف\\nالإجمالي: '+fmt(t.taken)+' رغيف\\nالمتبقي: '+subLeft(t.left)+'\\n\\nتفاصيل الصرف:\\n'+(s.rows.length?s.rows.map(function(x){var m=x.m;return d2(m.move_date)+' - '+(m.kind==='pay'?'دفع '+fmt(m.amount)+' ج':fmt(m.loaves!=null?m.loaves:m.qty)+(m.on_credit?' آجل':''))}).join('\\n'):'مفيش صرف الشهر ده')+(d>0.004?'\\n\\nعليه آجل: '+fmt(d)+' جنيه':'')}\nfunction statementHtml(c){var s=statementRows(c);if(SUB())return subHtml(c,s);",1),
+("function statementText(c){var s=statementRows(c),d=c.debt||0;","function statementText(c){var s=statementRows(c),d=c.debt||0;if(SUB())return subText(c,s);",1),
+("function balTxt2(n){return n>0?","function balTxt2(n){if(SUB())return balTxt(n);return n>0?",1),
+("placeholder:'سيبها فاضية: الأفراد × '+D.per_person","placeholder:Number(D.per_person)===0?'عدد أرغفة الاشتراك في الشهر':'سيبها فاضية: الأفراد × '+D.per_person",1),
+]
+for a,b,c in SUB:
+    assert s.count(a)==c,(a,s.count(a))
+    s=s.replace(a,b)
 for a,b,c in NOTYET:
     assert s.count(a)==c,(a,s.count(a))
     s=s.replace(a,b)

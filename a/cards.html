@@ -136,7 +136,7 @@ function monName(ym){return MON[Number(ym.slice(5,7))-1]+' '+ym.slice(0,4)}
 function card(id){for(var i=0;i<D.cards.length;i++)if(D.cards[i].id===id)return D.cards[i];return null}
 function kg(n){return fmt(n/(D.flour_rate||15))}
 function balTxt(n){return n>0?'فاضله '+fmt(n)+' رغيف':n<0?'عليه '+fmt(-n)+' رغيف':'خلّص'}
-function balTxt2(n){return n>0?'فاضله '+fmt(n)+' رغيف = '+kg(n)+' كيلو دقيق':balTxt(n)}
+function balTxt2(n){if(SUB())return balTxt(n);return n>0?'فاضله '+fmt(n)+' رغيف = '+kg(n)+' كيلو دقيق':balTxt(n)}
 function carTxt(n){return n>0?'له '+fmt(n):n<0?'عليه '+fmt(-n):'خالص'}
 function current(){return D.month===localToday().slice(0,7)}
 function localToday(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -206,12 +206,18 @@ function statementRows(c){var mv=D.moves.filter(function(m){return m.card_id===c
   var debt=r2((c.debt||0)-cr+pd);var open=debt;
   var rows=mv.map(function(m){if(m.kind==='pay')debt=r2(debt-Number(m.amount));else{left=r2(left-Number(m.loaves!=null?m.loaves:m.qty));if(m.on_credit)debt=r2(debt+Number(m.amount))}return{m:m,left:left,debt:debt}});
   return{rows:rows,open:open}}
-function statementHtml(c){var s=statementRows(c);var h='<div class="doc">'+head('كشف حساب '+esc(monName(D.month)))+cardLine(c)+
+function SUB(){return !!D&&Number(D.per_person)===0}
+function d2(d){return d.slice(8,10)+'/'+d.slice(5,7)}
+function subSum(c,s){var tk=0;s.rows.forEach(function(x){if(x.m.kind!=='pay')tk=r2(tk+Number(x.m.loaves!=null?x.m.loaves:x.m.qty))});return{sub:r2(c.carried+c.credit+c.adjust),taken:tk,left:c.remaining}}
+function subLeft(n){return n<0?'زيادة '+fmt(-n)+' رغيف':fmt(n)+' رغيف'}
+function subHtml(c,s){var t=subSum(c,s),d=c.debt||0;return '<div class="doc">'+head('كشف شهري '+esc(monName(D.month)))+'<div><b>'+esc(c.name)+'</b></div>'+'<div class="tot"><span>الاشتراك</span><span>'+fmt(t.sub)+' رغيف</span></div><div class="tot"><span>الإجمالي (اتصرف)</span><span>'+fmt(t.taken)+' رغيف</span></div><div class="tot big"><span>المتبقي</span><span>'+esc(subLeft(t.left))+'</span></div>'+'<table><tr><th>التاريخ</th><th>العدد</th></tr>'+(s.rows.length?s.rows.map(function(x){var m=x.m;return '<tr><td>'+dmy(m.move_date)+'</td><td class="n">'+esc(m.kind==='pay'?'دفع '+fmt(m.amount)+' ج':fmt(m.loaves!=null?m.loaves:m.qty)+(m.on_credit?' (آجل)':''))+'</td></tr>'}).join(''):'<tr><td colspan="2">مفيش صرف الشهر ده</td></tr>')+'</table>'+(d>0.004?'<div class="tot big"><span>عليه آجل</span><span>'+fmt(d)+' جنيه</span></div>':'')+FT+'</div>'}
+function subText(c,s){var t=subSum(c,s),d=c.debt||0;return D.name+'\n📄 كشف شهري كامل:\n\nاسم: '+c.name+'\nشهر: '+monName(D.month)+'\n\nالاشتراك: '+fmt(t.sub)+' رغيف\nالإجمالي: '+fmt(t.taken)+' رغيف\nالمتبقي: '+subLeft(t.left)+'\n\nتفاصيل الصرف:\n'+(s.rows.length?s.rows.map(function(x){var m=x.m;return d2(m.move_date)+' - '+(m.kind==='pay'?'دفع '+fmt(m.amount)+' ج':fmt(m.loaves!=null?m.loaves:m.qty)+(m.on_credit?' آجل':''))}).join('\n'):'مفيش صرف الشهر ده')+(d>0.004?'\n\nعليه آجل: '+fmt(d)+' جنيه':'')}
+function statementHtml(c){var s=statementRows(c);if(SUB())return subHtml(c,s);var h='<div class="doc">'+head('كشف حساب '+esc(monName(D.month)))+cardLine(c)+
   '<div class="tot"><span>مرحّل من قبل الشهر</span><span>'+carTxt(c.carried)+' رغيف</span></div><div class="tot"><span>حصة الشهر</span><span>'+fmt(c.credit)+' رغيف</span></div><div class="tot"><span>آجل من قبل الشهر</span><span>'+fmt(s.open)+' ج</span></div>'+
   '<table><tr><th>التاريخ</th><th>البيان</th><th>الآجل</th><th>الباقي (رغيف)</th><th>عليه آجل</th></tr>'+
   (s.rows.length?s.rows.map(function(x){var m=x.m;return '<tr><td>'+dmy(m.move_date)+'</td><td>'+esc(m.kind==='pay'?'دفع':qtyTxt(m)+(m.on_credit?' آجل':''))+'</td><td class="n">'+(m.kind==='pay'?'- '+fmt(m.amount):m.on_credit?fmt(m.amount):'')+'</td><td class="n">'+fmt(x.left)+'</td><td class="n">'+fmt(x.debt)+'</td></tr>'}).join(''):'<tr><td colspan="5">مفيش حركات الشهر ده</td></tr>')+
   '</table>'+nowLines(c)+FT+'</div>';return h}
-function statementText(c){var s=statementRows(c),d=c.debt||0;return D.name+'\nكشف حساب '+monName(D.month)+'\nبطاقة '+c.serial+' · '+c.name+'\nمرحّل: '+carTxt(c.carried)+' رغيف · حصة الشهر: '+fmt(c.credit)+'\n'+s.rows.map(function(x){var m=x.m;return dm(m.move_date)+': '+(m.kind==='pay'?'دفع '+fmt(m.amount)+' ج':qtyTxt(m)+(m.on_credit?' آجل':''))}).join('\n')+'\n— '+balTxt2(c.remaining)+(d>0.004?'\n— عليه آجل '+fmt(d)+' جنيه':'')}
+function statementText(c){var s=statementRows(c),d=c.debt||0;if(SUB())return subText(c,s);return D.name+'\nكشف حساب '+monName(D.month)+'\nبطاقة '+c.serial+' · '+c.name+'\nمرحّل: '+carTxt(c.carried)+' رغيف · حصة الشهر: '+fmt(c.credit)+'\n'+s.rows.map(function(x){var m=x.m;return dm(m.move_date)+': '+(m.kind==='pay'?'دفع '+fmt(m.amount)+' ج':qtyTxt(m)+(m.on_credit?' آجل':''))}).join('\n')+'\n— '+balTxt2(c.remaining)+(d>0.004?'\n— عليه آجل '+fmt(d)+' جنيه':'')}
 function printHtml(h){var a=document.getElementById('printArea');if(!a){a=el('div',{id:'printArea'});document.body.appendChild(a)}a.innerHTML=h;document.body.classList.add('printing');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('printing')},500)},100)}
 function sendWa(t){location.href='https://wa.me/?text='+encodeURIComponent(t)}
 function docSheet(title,html,text){var pv=el('div',{style:'border:1px solid #E1E8F0;border-radius:12px;overflow:auto;max-height:52vh;background:#fff'});pv.innerHTML=html;
@@ -402,7 +408,7 @@ function cardSheet(id){
   var se=el('input',{type:'tel',inputmode:'numeric',value:x?x.serial:nextSerial});
   var nm=el('input',{type:'text',value:x?x.name:''});
   var pe=el('input',{type:'tel',inputmode:'numeric',value:x&&x.persons!=null?x.persons:'',placeholder:'مثلاً 4'});
-  var qo=el('input',{type:'tel',inputmode:'numeric',value:x&&x.quota_override!=null?x.quota_override:'',placeholder:'سيبها فاضية: الأفراد × '+D.per_person});
+  var qo=el('input',{type:'tel',inputmode:'numeric',value:x&&x.quota_override!=null?x.quota_override:'',placeholder:Number(D.per_person)===0?'عدد أرغفة الاشتراك في الشهر':'سيبها فاضية: الأفراد × '+D.per_person});
   var op=Math.abs(x?x.opening:0);
   var ov=el('input',{type:'tel',inputmode:'numeric',value:op||''});
   var od=el('select',{},[el('option',{value:'1',text:'له (الفرن مديون له بعيش)'}),el('option',{value:'-1',text:'عليه (خد زيادة)'})]);od.value=x&&x.opening<0?'-1':'1';
