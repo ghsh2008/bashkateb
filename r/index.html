@@ -287,6 +287,21 @@ function viewCards(app){
   draw();
 }
 
+// What this card took in the month before the one on screen: fetched when asked, shown inside the card, nothing else changes.
+function prevMonth(ym){var y=Number(ym.slice(0,4)),m=Number(ym.slice(5,7))-1;if(m<1){m=12;y--}return y+'-'+String(m).padStart(2,'0')}
+function prevBox(x){
+  var pm=prevMonth(D.month),w=el('div',{style:'margin-top:8px'});if(D.start_month&&pm<String(D.start_month).slice(0,7))return w;
+  var bt=el('button',{cls:'btn o',type:'button',text:'📅 خد إيه في '+monName(pm)+'؟'});w.appendChild(bt);
+  bt.onclick=function(){bt.disabled=true;bt.textContent='لحظة...';
+    fetch(API+'?t='+tok+'&m='+pm,{cache:'no-store',headers:HD()}).then(function(r){if(!r.ok)throw new Error('http');return r.json()}).then(function(d){
+      var mv=(d.moves||[]).filter(function(m){return m.card_id===x.id}),c=(d.cards||[]).filter(function(k){return k.id===x.id})[0];w.innerHTML='';
+      w.appendChild(el('h2',{text:'📅 '+monName(pm),style:'margin:14px 0 6px'}));
+      if(c)[['حصة الشهر',fmt(c.credit)+' رغيف'],['اتصرف',fmt(c.taken)+' رغيف'+(c.flour_kg?' (منهم '+fmt(c.flour_kg)+' كيلو دقيق)':'')],['الباقي آخر الشهر',balTxt2(c.remaining)]].forEach(function(r){w.appendChild(el('div',{cls:'pl'},[el('span',{text:r[0]}),el('b',{text:r[1]})]))});
+      var l=el('div',{cls:'card list',style:'margin-top:8px'});w.appendChild(l);
+      if(!mv.length)l.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'ما خدش حاجة في '+monName(pm)})]));
+      mv.forEach(function(m){l.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:dm(m.move_date)}),el('small',{text:(m.source==='whatsapp'?'من الواتساب':'من البرنامج')+(d.who&&m.user_id&&d.who[m.user_id]?' · '+d.who[m.user_id]:'')})]),el('b',{text:moveTxt(m)})]))})
+    }).catch(function(){bt.disabled=false;bt.textContent='📅 خد إيه في '+monName(pm)+'؟';needNet()})};
+  return w}
 function detail(id){
   var x=card(id);if(!x)return;
   var b=el('div');
@@ -302,6 +317,7 @@ function detail(id){
   if(!mv.length)l.appendChild(el('div',{cls:'it'},[el('span',{cls:'mut',text:'لسه مفيش حركات الشهر ده'})]));
   mv.forEach(function(m){l.appendChild(el('div',{cls:'it'},[el('div',{cls:'w'},[el('span',{text:dm(m.move_date)+(m.pending?' ⏳':'')}),el('small',{text:m.pending?'مستنية النت':(m.source==='whatsapp'?'من الواتساب':'من البرنامج')+(D.who&&m.user_id&&D.who[m.user_id]?' · '+D.who[m.user_id]:'')})]),el('div',{},[el('b',{text:moveTxt(m)+'  '}),el('button',{cls:'btn o s',type:'button',text:'🧾',title:'إيصال',onclick:function(){receipt(m)}}),' ',canVoid(m)?el('button',{cls:'btn o s',type:'button',text:'امسح',onclick:function(){voidMove(m,function(){s.remove();detail(id)})}}):null])]))});
   if(current())b.appendChild(el('div',{cls:'row2',style:'margin-top:12px'},[el('button',{cls:'btn',type:'button',text:'سجّل صرف',onclick:function(){s.remove();takeSheet(id)}}),el('button',{cls:'btn t',type:'button',text:'سجّل دفع',onclick:function(){s.remove();paySheet(id)}})]));
+  b.appendChild(prevBox(x));
   b.appendChild(el('button',{cls:'btn o',type:'button',style:'margin-top:8px',text:'📄 كشف حساب (اطبع / واتساب)',onclick:function(){statement(id)}}));
   if(current()&&isOwner())b.appendChild(el('button',{cls:'btn o',type:'button',style:'margin-top:8px',text:'تعديل البطاقة',onclick:function(){if(!ONLINE)return needNet();s.remove();cardSheet(id)}}));
   var s=sheet(x.serial+' · '+x.name,b);
