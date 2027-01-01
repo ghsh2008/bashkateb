@@ -189,7 +189,8 @@ function askPin(note,locked){
  msg.appendChild(f);inp.focus();
 }
 
-function tabs(){var m=D.modules||{bakery:true},t=[['home','الرئيسية']];if(D.fam&&D.fam.on)t.push(['usra','الأسر']);if(m.bakery)t.push(['cards','الحصص']);if(D.goods_token)t.push(['goods',m.ration?'السلع':'الدكان']);if(m.bakery){t.push(['close','القفل']);t.push(['flour','الدقيق']);t.push(['min','التحويلات'])}t.push(['cash','المصاريف']);return t}
+// An account with the «العملاء» page (omala.html leaves ':bands' on the device once it has opened there): that page takes the place of الأسر، الحصص، السلع.
+function tabs(){var m=D.modules||{bakery:true},t=[['home','الرئيسية']];if(ls(':bands')==='1')t.push(['omala','العملاء']);else{if(D.fam&&D.fam.on)t.push(['usra','الأسر']);if(m.bakery)t.push(['cards','الحصص']);if(D.goods_token)t.push(['goods',m.ration?'السلع':'الدكان'])}if(m.bakery){t.push(['close','القفل']);t.push(['flour','الدقيق']);t.push(['min','التحويلات'])}t.push(['cash','المصاريف']);return t}
 // The goods page keeps its own login under its own keys; hand it this device's key and the remembered code so the owner signs in once.
 function openGoods(){var g=D.goods_token;try{var S=window.localStorage,k='bkj:'+g;if(!S.getItem(k+':dev'))S.setItem(k+':dev',DEV);var p=ls('');if(p&&!S.getItem(k))S.setItem(k,p)}catch(e){}location.href='/a/goods.html?t='+encodeURIComponent(g)+'&b='+encodeURIComponent(tok)}
 function show(){
@@ -200,6 +201,7 @@ function show(){
  if(window.matchMedia('(max-width:899px)').matches){nav.style.gridTemplateColumns='repeat('+TABS.length+',minmax(0,1fr))';nav.style.fontSize=TABS.length>6?'11px':TABS.length>5?'12px':''}
  TABS.forEach(function(t){
   if(t[0]==='goods'){nav.appendChild(el('button',{text:t[1],onclick:openGoods}));return}
+  if(t[0]==='omala'){nav.appendChild(el('a',{href:'/a/omala.html?t='+encodeURIComponent(tok),text:t[1]}));return}
   if(t[0]==='cards'){nav.appendChild(el('a',{href:'/a/cards.html?t='+encodeURIComponent(tok),text:t[1]}));return}
   if(t[0]==='usra'){nav.appendChild(el('a',{href:USRA,text:t[1]}));return}
   nav.appendChild(el('button',{cls:VIEW===t[0]?'on':'',text:t[1],'aria-current':VIEW===t[0]?'page':null,onclick:function(){VIEW=t[0];show();window.scrollTo(0,0)}}));
