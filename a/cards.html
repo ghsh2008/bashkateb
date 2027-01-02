@@ -408,7 +408,7 @@ function cardSheet(id){
   var se=el('input',{type:'tel',inputmode:'numeric',value:x?x.serial:nextSerial});
   var nm=el('input',{type:'text',value:x?x.name:''});
   var pe=el('input',{type:'tel',inputmode:'numeric',value:x&&x.persons!=null?x.persons:'',placeholder:'مثلاً 4'});
-  var qo=el('input',{type:'tel',inputmode:'numeric',value:x&&x.quota_override!=null?x.quota_override:'',placeholder:Number(D.per_person)===0?'عدد أرغفة الاشتراك في الشهر':'سيبها فاضية: الأفراد × '+D.per_person});
+  var qo=el('input',{type:'tel',inputmode:'numeric',value:x&&x.quota_override!=null?x.quota_override:'',placeholder:Number(D.per_person)===0?'عدد أرغفة الاشتراك في الشهر':Number(D.per_day)>0?'سيبها فاضية: الأفراد × '+D.per_day+' × أيام الشهر':'سيبها فاضية: الأفراد × '+D.per_person});
   var op=Math.abs(x?x.opening:0);
   var ov=el('input',{type:'tel',inputmode:'numeric',value:op||''});
   var od=el('select',{},[el('option',{value:'1',text:'له (الفرن مديون له بعيش)'}),el('option',{value:'-1',text:'عليه (خد زيادة)'})]);od.value=x&&x.opening<0?'-1':'1';
