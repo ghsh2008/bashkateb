@@ -239,7 +239,25 @@ function row(a,b,cls){return el('div',{cls:'row'+(cls?' '+cls:'')},[el('span',{t
 
 function home(a){
  var p=D.profit,f=D.flour,mi=D.ministry;
- var c=el('div',{cls:'card'},[el('div',{cls:'lbl',text:'ربح '+mname(D.month)}),el('div',{cls:'big '+(p.net<0?'neg':'pos'),text:egp(p.net)}),
+ var hasFree=!!(p.free_sales||p.free_flour_cost||p.free_shortage),c;
+ if(hasFree){
+  // two accounts that do not mix: the subsidised bread (citizens + ministry - its flour) and the free bread (its sales - its flour), then the expenses
+  var subNet=p.bread_sales+p.ministry_due-p.flour_cost-p.shortage,freeNet=p.free_sales-p.free_flour_cost-p.free_shortage;
+  c=el('div',{cls:'card'},[el('div',{cls:'lbl',text:'ربح '+mname(D.month)}),el('div',{cls:'big '+(p.net<0?'neg':'pos'),text:egp(p.net)}),
+   el('h2',{text:'العيش المدعم',style:'margin-top:8px'}),
+   row('اتباع للمواطنين',egp(p.bread_sales)),row('فرق التصنيع من الوزارة',egp(p.ministry_due)),row('تكلفة الدقيق المدعم اللي اتخبز','− '+egp(p.flour_cost)),
+   p.shortage?row(p.shortage>0?'عجز الدقيق المدعم في الجرد':'زيادة الدقيق المدعم في الجرد',(p.shortage>0?'− ':'+ ')+egp(Math.abs(p.shortage))):null,
+   row('صافي المدعم',egp(subNet),'tot'),
+   el('h2',{text:'العيش الحر',style:'margin-top:12px'}),
+   row('عيش حر اتباع',egp(p.free_sales)),row('تكلفة الدقيق الحر اللي اتخبز','− '+egp(p.free_flour_cost)),
+   p.free_shortage?row(p.free_shortage>0?'عجز الدقيق الحر في الجرد':'زيادة الدقيق الحر في الجرد',(p.free_shortage>0?'− ':'+ ')+egp(Math.abs(p.free_shortage))):null,
+   row('صافي الحر',egp(freeNet),'tot'),
+   el('h2',{text:'الإجمالي',style:'margin-top:12px'}),
+   row('صافي المدعم + صافي الحر',egp(subNet+freeNet)),p.other_income?row('إيراد تاني',egp(p.other_income)):null,
+   row('المصاريف (مصنعية، سولار، كهربا…)','− '+egp(p.expenses)),row('الصافي',egp(p.net),'tot'),
+   p.draws?row('مسحوبات شخصية','− '+egp(p.draws)):null,p.draws?row('الباقي بعد المسحوبات',egp(p.after_draws),'tot'):null]);
+ }else{
+ c=el('div',{cls:'card'},[el('div',{cls:'lbl',text:'ربح '+mname(D.month)}),el('div',{cls:'big '+(p.net<0?'neg':'pos'),text:egp(p.net)}),
   row('عيش اتباع للمواطنين',egp(p.bread_sales)),row('مستحق من الوزارة عن الشهر',egp(p.ministry_due)),
   p.free_sales?row('عيش حر اتباع',egp(p.free_sales)):null,
   p.other_income?row('إيراد تاني',egp(p.other_income)):null,
@@ -250,6 +268,7 @@ function home(a){
   p.shortage?row(p.shortage>0?'عجز الدقيق في الجرد':'زيادة الدقيق في الجرد',(p.shortage>0?'− ':'+ ')+egp(Math.abs(p.shortage))):null,
   row('المصاريف','− '+egp(p.expenses)),row('الصافي',egp(p.net),'tot'),
   p.draws?row('مسحوبات شخصية','− '+egp(p.draws)):null,p.draws?row('الباقي بعد المسحوبات',egp(p.after_draws),'tot'):null]);
+ }
  var g=el('div',{cls:'grid2'},[
   el('div',{cls:'card'},[el('div',{cls:'lbl',text:'ربح الشوال'}),el('div',{cls:'mid',text:p.per_sack==null?'—':egp(p.per_sack)})]),
   el('div',{cls:'card'},[el('div',{cls:'lbl',text:'شوالات اتخبزت'}),el('div',{cls:'mid',text:sk(f.used_sacks)})])]);
@@ -288,8 +307,26 @@ function dayCalc(){
  if(costs.length){c.appendChild(el('h2',{text:'تكلفة التصنيع في اليوم',style:'margin-top:12px'}));costs.forEach(function(x){c.appendChild(row(x.l,egp2(x.v)))});
   c.appendChild(row('إجمالي التكلفة','− '+egp2(cost),'tot'));c.appendChild(row('تكلفة الرغيف',n(cost/L,3)+' جنيه'));
   c.appendChild(row('الباقي بعد تكلفة التصنيع',egp2(cit+mi-cost),'tot'));c.appendChild(el('div',{cls:'lbl',text:'من غير ثمن الدقيق.'}))}
- if(isOwner())c.appendChild(el('div',{cls:'acts'},[el('button',{cls:'btn line',text:costs.length?'تعديل تكلفة التصنيع':'اكتب تكلفة التصنيع اليومية',onclick:costForm})]));
+ if(isOwner())c.appendChild(el('div',{cls:'acts'},[costs.length&&D.month===D.today.slice(0,7)?el('button',{cls:'btn',text:'سجّل مصاريف النهارده',onclick:dayCostsToday}):null,el('button',{cls:'btn line',text:costs.length?'تعديل تكلفة التصنيع':'اكتب تكلفة التصنيع اليومية',onclick:costForm})]));
  return c;
+}
+// One tap: today's expenses from the daily cost lines. A line already written today (same name) is skipped, and flour lines are skipped
+// because flour is costed from the flour movements (وارد / خبيز), not from the expenses.
+function dayCostsToday(){
+ var have={},todo=[],flour=0,tot=0;
+ (D.cash.rows||[]).forEach(function(x){if(x.kind==='expense'&&x.move_date===D.today)have[String(x.category||'').trim()]=1});
+ (D.settings.day_costs||[]).forEach(function(x){var l=String(x.l||'').trim(),v=Number(x.v||0);if(!l||!(v>0))return;if(/دقيق/.test(l)){flour++;return}if(have[l])return;todo.push({l:l,v:v});tot+=v});
+ if(!todo.length){toast(flour?'مصاريف النهارده متسجلة. الدقيق بيتحسب من حركة الدقيق.':'مصاريف النهارده متسجلة قبل كده.');return}
+ confirmBox('تسجّل '+n(todo.length,0)+' بند مصاريف على النهارده بإجمالي '+egp2(tot)+'؟'+(flour?' (بند الدقيق مش هيتسجل هنا: بيتحسب من حركة الدقيق.)':''),'سجّل',function(){
+  if(BUSY)return;BUSY=true;var i=0,done=0;
+  (function next(){
+   if(i>=todo.length){BUSY=false;saveSnap();show();toast('اتسجل '+n(done,0)+' بند ✓');return}
+   var it=todo[i++];
+   call('POST',{t:tok,op:'cash_add',m:MONTH,data:{kind:'expense',amount:it.v,category:it.l,date:D.today,note:'من التكلفة اليومية',client_uid:uid()}}).then(function(j){
+    if(j._s!==200){BUSY=false;show();toast('وقف عند «'+it.l+'»: '+(ERR[j.error]||j.error||''));return}D=j;OFF=false;done++;next();
+   }).catch(function(){BUSY=false;show();toast('مفيش نت. اتسجل '+n(done,0)+' بند بس، اضغط تاني لما النت يرجع.')});
+  })();
+ });
 }
 function costForm(){
  var list=[],err=el('div',{cls:'ferr'}),box=el('div',{cls:'sec'});

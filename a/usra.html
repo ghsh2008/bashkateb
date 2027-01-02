@@ -402,7 +402,9 @@ function totals(a){
  stc.appendChild(row('الإجمالي',cnt(t.cards,'بطاقة','بطاقات')+' · '+cnt(t.persons,'فرد','أفراد'),'tot'));
  var right=el('div',{},[stc]);right.style.cssText='display:flex;flex-direction:column;gap:12px';
  var m=D.money||{owed:0,debtors:0,credit:0,monthly:0,monthly_day:0};
+ var tdy={c:0,p:0,m:m.monthly_day||0};(D.moves||[]).forEach(function(x){if(x.move_date!==D.today||x.period)return;if(x.kind==='pay')tdy.p+=Number(x.amount);else tdy.c+=Number(x.amount)});
  right.appendChild(el('div',{cls:'card'},[el('h2',{text:'الآجل والاشتراكات'}),row('عليهم فلوس',cnt(m.debtors,'أسرة','أسر')),row('إجمالي اللي لك عند الناس',egp(m.owed),'tot'),m.credit?row('دافعين زيادة',egp(m.credit)):null,row('اشتراك شهري',cnt(m.monthly,'أسرة','أسر')),row('حسابهم في اليوم',egp(m.monthly_day)),row('في 30 يوم',egp(m.monthly_day*30)),
+  row('آجل اتسجل النهارده',egp(tdy.c)),row('اتدفع النهارده (آجل واشتراكات)',egp(tdy.p)),row('المفروض يدخل الدرج النهارده',egp(Math.max(0,t.amount_sub+(t.amount_free||0)-tdy.m-tdy.c)+tdy.p),'tot'),el('div',{cls:'lbl',text:'فلوس عيش اليوم ناقص المشتركين الشهري وآجل النهارده، زائد اللي اتدفع. اللي دفع يومه مش محتاج تسجّله.'}),
   isOwner()&&m.monthly?el('div',{cls:'acts',style:'margin-top:8px'},[el('button',{cls:'btn',text:'سجّل حساب الشهر للمشتركين',onclick:monthAll})]):null]));
  if(s.day_quota){var df=s.day_quota-t.loaves_sub;right.appendChild(el('div',{cls:'card'},[el('h2',{text:'مقارنة بحصة الماكينة'}),row('حصة المخبز في اليوم',lv(s.day_quota)),row('بطاقاتك الموجودة تضرب',lv(t.loaves_sub)),row(df>=0?'فاضل من الحصة':'زيادة عن الحصة',lv(Math.abs(df)),'tot')]))}
  a.appendChild(el('div',{cls:'cols'},[bread,right]));
